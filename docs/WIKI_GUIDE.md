@@ -46,8 +46,8 @@ Devlog-2026-12-10
 1. 저장소 상단 `Wiki` 탭 클릭
 2. `Create the first page` 클릭
 3. 내용은 아무거나 적고 `Save page`
-   - 이 단계를 거쳐야 Wiki용 git 저장소(`저장소이름.wiki.git`)가 생깁니다.
-   - 이 페이지는 첫 동기화 때 덮어써지므로 내용은 신경 쓰지 않아도 됩니다.
+    - 이 단계를 거쳐야 Wiki용 git 저장소(`저장소이름.wiki.git`)가 생깁니다.
+    - 이 페이지는 첫 동기화 때 덮어써지므로 내용은 신경 쓰지 않아도 됩니다.
 
 **[3단계] Action 권한 확인**
 1. `Settings` → `Actions` → `General`의 `Workflow permissions`를 확인합니다.
