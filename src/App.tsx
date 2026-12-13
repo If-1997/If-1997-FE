@@ -1,9 +1,11 @@
 import { Route, Routes } from 'react-router-dom'
+import TitleScreen from './pages/TitleScreen'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<main>IF: 1997</main>} />
+      <Route path="/" element={<TitleScreen />} />
+      <Route path="/enter" element={<main />} />
     </Routes>
   )
 }
