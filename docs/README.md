@@ -33,7 +33,7 @@ Wiki에서 직접 수정하면 다음 동기화 때 사라지니, 수정은 `doc
 1. [기획 의도](./PROJECT_INTENT.md)를 읽고, 특히 **핵심 원칙**과 **하지 않을 것(Non-goals)**을 확인합니다.
 2. [협업 규칙](./CONVENTIONS.md)의 브랜치·커밋·PR 규칙을 확인합니다.
 3. 저장소를 clone하고 `develop` 브랜치에서 빌드가 통과하는지 확인합니다.
-   - 프론트엔드: <!-- package.json이 추가되면 npm install && npm run build 등으로 갱신 -->
+   - 프론트엔드: `npm install && npm run build`
    - 백엔드: `./gradlew build`
 4. 이슈를 하나 맡아 `feature/이슈번호-설명` 브랜치로 작업을 시작합니다.
 
