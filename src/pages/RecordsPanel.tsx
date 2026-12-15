@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { demo, demoGuest } from './market/demo'
 import MenuHeader from './MenuHeader'
 import { useMenuSettings } from './menuSettings'
 import { useMenuSound } from './useMenuSound'
@@ -12,7 +11,7 @@ type History = { user: Identity, stats: Stats } | 'empty' | 'failed'
 
 async function loadHistory(mode: Mode): Promise<History> {
   try {
-    const user = demo ? demoGuest : await api<Identity>('me')
+    const user = await api<Identity>('me')
     const stats = user.type === 'GUEST' ? guestStats(user, mode) : validateStats(await api<Stats>('me/stats?mode=' + mode))
     return { user, stats }
   } catch (error) {
@@ -90,7 +89,7 @@ export default function RecordsPanel({ onBack }: { onBack: () => void }) {
       </div>
       <div className="records-foot">
         <button onClick={onBack}><kbd>ESC</kbd>{english ? 'Back' : '돌아가기'}</button>
-        {typeof history === 'object' && <span><bdi>{demo ? (english ? 'Demo' : '체험판') : history.user.nickname}</bdi>
+        {typeof history === 'object' && <span><bdi>{history.user.nickname}</bdi>
           {history.user.type === 'GUEST' && (english ? ' · Browser' : ' · 이 브라우저')}</span>}
         {pages > 1 && <div>
           <button aria-label={english ? 'Previous' : '이전'} disabled={!page} onClick={() => setPage(page - 1)}>◀</button>

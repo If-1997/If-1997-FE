@@ -4,7 +4,6 @@ import './MainMenu.css'
 import { useMenuSettings } from './menuSettings'
 import { useEscape } from './useFullscreen'
 import MenuHeader from './MenuHeader'
-import { demo } from './market/demo'
 import RecordsPanel from './RecordsPanel'
 import HowToPlay from './HowToPlay'
 import SettingsPanel from './SettingsPanel'
@@ -170,7 +169,7 @@ function MainMenu({ initialName, onSolo }: Props) {
           ))}
         </div>
         <div id="menu-notice" role="status">
-          {notice || (!demo && initialName && nickname.trim() && nickname.trim() !== initialName &&
+          {notice || (initialName && nickname.trim() && nickname.trim() !== initialName &&
             (english ? 'A new guest name starts a separate record.' : '새 닉네임으로 시작하면 이전 손님 기록을 볼 수 없어요.'))}
         </div>
       </section>

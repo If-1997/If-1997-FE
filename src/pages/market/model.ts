@@ -1,5 +1,3 @@
-import type { Outcome } from './results'
-
 export type Bar = {
   turn: number
   week: number
@@ -32,7 +30,7 @@ export type Board = {
   headlines: string[]
   rumor: string
   message: string
-  finishedGame?: { gameId: string, asset?: number, rank?: number, outcome?: Outcome }
+  finishedGame?: { gameId: string, asset?: number, rank?: number }
   orderResult?: 'pending' | 'filled' | 'unconfirmed'
 }
 

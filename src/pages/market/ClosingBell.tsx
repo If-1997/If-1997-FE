@@ -3,13 +3,12 @@ import { useMenuSettings } from '../menuSettings'
 import { useMenuSound } from '../useMenuSound'
 import { assetReturn, direction, money, startingCash, type Board } from './model'
 import { outcomeLabel, saveGuestGame, signedProfit, soloResult, type FinalRanking } from './results'
-import { demo, demoGuest } from './demo'
 import type { Identity } from './soloApi'
 import './ClosingBell.css'
 
-type Props = { board: Board, user?: Identity, demoName?: string, onExit: () => void, onReplay: () => void }
+type Props = { board: Board, user?: Identity, onExit: () => void, onReplay: () => void }
 
-export default function ClosingBell({ board, user, demoName, onExit, onReplay }: Props) {
+export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const english = useMenuSettings(s => s.english)
   const sound = useMenuSound()
@@ -18,7 +17,6 @@ export default function ClosingBell({ board, user, demoName, onExit, onReplay }:
   const [unsaved, setUnsaved] = useState(false)
   const [attempt, retry] = useState(0)
   const game = board.finishedGame
-  const outcome = player?.outcome ?? game?.outcome
   const total = player?.asset ?? game?.asset ?? (!user ? board.total : undefined)
   const rate = total === undefined ? '' : assetReturn(total)
   const won = english ? ' KRW' : '원'
@@ -30,15 +28,7 @@ export default function ClosingBell({ board, user, demoName, onExit, onReplay }:
   }, [])
 
   useEffect(() => {
-    if (!game) return
-    if (demo) {
-      queueMicrotask(() => {
-        const saved = saveGuestGame(demoGuest, 'SINGLE', { gameId: game.gameId, asset: board.total, rank: 1, outcome: game.outcome })
-        setUnsaved(saved === false)
-      })
-      return
-    }
-    if (!user) return
+    if (!game || !user) return
     let active = true
     const { gameId, asset, rank } = game
     async function finish(owner: Identity) {
@@ -61,7 +51,7 @@ export default function ClosingBell({ board, user, demoName, onExit, onReplay }:
     }
     queueMicrotask(() => void finish(user))
     return () => { active = false }
-  }, [game, user, attempt, board.total])
+  }, [game, user, attempt])
 
   return <dialog className="closing-bell" ref={dialog} aria-labelledby="closing-title"
     lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); onExit() }}
@@ -84,8 +74,8 @@ export default function ClosingBell({ board, user, demoName, onExit, onReplay }:
       <span>1997 – 2006&emsp;{english ? '10 turns' : '10턴 완료'}</span>
     </header>
     <div className="closing-owner">
-      <bdi>{player?.nickname ?? user?.nickname ?? demoName ?? (english ? 'Preview' : '미리보기')}</bdi>
-      {outcome ? <span data-outcome={outcome}>{outcomeLabel(outcome, english)}</span>
+      <bdi>{player?.nickname ?? user?.nickname ?? (english ? 'Preview' : '미리보기')}</bdi>
+      {player ? <span data-outcome={player.outcome}>{outcomeLabel(player.outcome, english)}</span>
         : failed ? <button onClick={() => { setFailed(false); retry(n => n + 1) }}>
           {english ? 'Retry result' : '결과 다시 조회'}</button>
         : user && <small role="status">{english ? 'Checking result…' : '결과 확인 중...'}</small>}

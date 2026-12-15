@@ -5,10 +5,10 @@ import { defineConfig } from 'vite'
 const gameServer = process.env.IF1997_API_TARGET || 'http://localhost:8080'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: mode === 'market-preview' ? undefined : {
+    proxy: {
       '/api': {
         target: gameServer,
         changeOrigin: true,
@@ -21,4 +21,4 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}))
+})

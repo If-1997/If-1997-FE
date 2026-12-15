@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Identity } from './soloApi'
 import type { Board, Order } from './model'
-import { demo } from './demo'
 import ClosingBell from './ClosingBell'
 import MarketBoard from './MarketBoard'
 import { soloSession } from './soloSession'
@@ -13,14 +12,14 @@ import SeoulNight from '../SeoulNight'
 
 function previewSession(update: (board: Board) => void) {
   const hot = import.meta.hot!
-  hot.on('demo:board', update)
-  hot.send('demo:start', {})
+  hot.on('study:board', update)
+  hot.send('study:start', {solo:true, fresh:true})
   return {
-    trade: (order:Order) => hot.send('demo:trade', { ...order, requestId: crypto.randomUUID() }),
-    play: () => hot.send('demo:play', {}),
+    trade: (order:Order) => hot.send('study:trade', order),
+    play: () => hot.send('study:play', {}),
     stop() {
-      hot.off('demo:board', update)
-      hot.send('demo:stop', {})
+      hot.off('study:board', update)
+      hot.send('study:stop', {})
     },
   }
 }
@@ -38,8 +37,8 @@ export function SoloStatus({message,onBack}:{message:string,onBack:()=>void}) {
   </>
 }
 
-export default function SoloMarket({user,demoName,scale,onBack:back,onReplay,onConflict}: {
-  user?: Identity, demoName?: string, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
+export default function SoloMarket({user,scale,onBack:back,onReplay,onConflict}: {
+  user?: Identity, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
 }) {
   const conflict = useEffectEvent(() => onConflict?.())
   const sound = useMenuSound()
@@ -59,7 +58,7 @@ export default function SoloMarket({user,demoName,scale,onBack:back,onReplay,onC
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(root)
-    const connection = demo
+    const connection = import.meta.env.DEV && import.meta.env.MODE === 'market-preview'
       ? previewSession(update)
       : soloSession(user!,update,fail,conflict)
     session.current = connection
@@ -84,7 +83,7 @@ export default function SoloMarket({user,demoName,scale,onBack:back,onReplay,onC
           <button type="button" onClick={back}>{t('나가기')}</button>
         </form>
       </dialog>
-      {board.phase === 'FINISHED' && <ClosingBell demoName={demoName} board={board} user={user} onExit={back} onReplay={onReplay} />}
+      {board.phase === 'FINISHED' && <ClosingBell board={board} user={user} onExit={back} onReplay={onReplay} />}
     </> : <SoloStatus message={error || '시장 정보를 받고 있습니다...'} onBack={back} />}
   </div>
 }

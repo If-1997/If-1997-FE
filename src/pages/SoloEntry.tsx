@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useMenuSettings } from './menuSettings'
-import { demo } from './market/demo'
 import SoloChoice from './SoloChoice'
 import SoloLoading from './SoloLoading'
 import SoloMarket, { SoloStatus } from './market/SoloMarket'
@@ -13,6 +12,7 @@ type Entry =
   | { screen: 'choice', user: Identity, summary: Summary }
   | { screen: 'play', user: Identity, resume?: Summary, direct?: boolean }
 
+const demo = import.meta.env.DEV && import.meta.env.MODE === 'market-preview'
 const checking: Entry = { screen: 'status', message: '게임 정보를 확인하고 있습니다...' }
 
 export default function SoloEntry({ nickname, onIdentify }: {
@@ -86,7 +86,7 @@ export default function SoloEntry({ nickname, onIdentify }: {
 
   if (demo && !enteredAs) return <Navigate to="/enter" replace />
   if (demo) return <SoloLoading key={demoRound} nickname={enteredAs} onBack={back}>
-    <SoloMarket demoName={enteredAs} scale={scale} onBack={back} onReplay={() => setDemoRound(n => n + 1)} />
+    <SoloMarket scale={scale} onBack={back} onReplay={() => setDemoRound(n => n + 1)} />
   </SoloLoading>
   if (entry.screen === 'status') return <main className="solo-loading" style={{ width: scale+'vw', height: scale+'dvh' }}>
     <SoloStatus message={entry.message} onBack={back} />
