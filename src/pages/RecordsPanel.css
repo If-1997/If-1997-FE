@@ -1,0 +1,23 @@
+.records-tabs, .records-body, .records-foot {position:absolute; left:9%; right:10%}
+.records-tabs {top:21%; display:grid; grid-template-columns:1fr 1fr; gap:.4em; font-size:1.52cqw}
+.records-tabs button {justify-content:center; height:2em; border:1px solid #8199df}
+.records-tabs button:not([aria-pressed=true]):hover {background:#293960}
+.records-body {top:35%; bottom:19%; font-size:1.23cqw; display:grid; grid-template-rows:1.3fr 1fr repeat(3,1fr)}
+.records-body p {grid-row:1/-1; align-self:center; margin:0; text-align:center; font-size:1.55cqw; line-height:1.6}
+.records-body small, .records-body p button {display:block; margin:.5em auto 0; color:#afc5ff}
+.records-stats, .records-foot, .records-foot div {display:flex; justify-content:space-between; align-items:center}
+.records-stats {color:#afc5ff; border-bottom:.16em solid #465c99}
+.records-stats b {color:#ffda89; margin-left:.25em; font-weight:inherit}
+.records-row {display:grid; grid-template-columns:14% 36% 25% 25%; text-align:right; align-items:center; border-bottom:1px solid #344875}
+.records-row > :first-child {color:#a6beff; text-align:left}
+.records-labels {font-size:.9em; color:#afc5ff}
+.records-row .gain {color:#ff9589}
+.records-row .loss {color:#96bcff}
+.records-foot {bottom:9%; font-size:1.12cqw; color:#afc5ff; gap:.6em}
+.records-foot > span {min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.records-foot button {padding:.22em; gap:.4em; color:#ffe6b2; flex:none}
+.records-foot kbd {font:inherit; border:.07em solid; padding:.15em .28em}
+.records-foot button:disabled {opacity:.35; cursor:default}
+.records-foot button:enabled:hover {color:#ffda89; text-decoration:underline}
+.records-foot div {gap:.2em}
+.records:lang(en) .records-row {font-size:1.01cqw}

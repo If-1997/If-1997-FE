@@ -1,0 +1,383 @@
+.market {
+  --ink: #071c36;
+  --paper: #f4faff;
+  --dim: #314e68;
+  --quote: #163f80;
+  --total: #422778;
+  --cash: #00554b;
+  --held: #683276;
+  --rule: #1c42666b;
+  --selected: #fffdf2af;
+  --gain: #9b181b;
+  --loss: #003d94;
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  transform-origin: 0 0;
+  color: var(--ink);
+  isolation: isolate;
+  background: #13203e;
+  image-rendering: pixelated;
+  font: 24px/1.25 'IF97 Menu', monospace;
+  -webkit-text-stroke: .68px;
+  white-space: nowrap;
+}
+.market[data-scene="sunset"] {
+  --ink: #231428;
+  --dim: #513444;
+  --quote: #243269;
+  --cash: #004639;
+  --held: #632552;
+  --rule: #904e5747;
+  --paper: #fff1d8;
+  --gain: #911309;
+}
+.market[data-scene="rail"] {
+  --ink: #143c3f;
+  --dim: #2c5b58;
+  --rule: #25565850;
+  --paper: #effbe5;
+}
+.market[data-scene="night"] {
+  --ink: #fff1c9;
+  --dim: #bbcbec;
+  --quote: #fff5db;
+  --total: #ffdb84;
+  --cash: #73edd4;
+  --held: #dfbcff;
+  --rule: #869fd655;
+  --paper: #111d41;
+  --selected: #6176b33d;
+  --loss: #a6ccff;
+  --gain: #ff9288;
+}
+.market-sky, .market-sky > div, .market-night :is(.seoul-night,img,canvas) {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  image-rendering:pixelated;
+}
+.market-sky {z-index:-1; overflow:hidden; pointer-events:none}
+.market-sky > div {background-size:cover}
+/* 하늘과 건물이 겹치는 구역만 부드럽게 정리하고 다리와 강의 색은 그대로 둔다. */
+.market-sky::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(#ecf7ff40, #e8f7ff4d 37%, #e8f7ff88 67%, transparent 82%);
+  mask-image:linear-gradient(90deg, #0009, #000 17% 83%, #0009);
+}
+.market[data-scene="sunset"] .market-sky::after {
+  background:linear-gradient(#fff3cd50, #fff0d459 38%, #fff1dd99 66%, transparent 82%);
+}
+.market[data-scene="night"] .market-sky::after {
+  background:linear-gradient(#080e2426, #080e2455 64%, transparent 82%);
+}
+.market-day {background-image:url('../../assets/images/market-river.png')}
+.market-evening {background-image:url('../../assets/images/market-sunset.png')}
+.market-night {transform:scale(1.14);transform-origin:50% 78%}
+.market-evening, .market-night {opacity:0; transition:opacity 1.35s ease-in-out}
+.market-sky[data-sky="sunset"] .market-evening,
+.market-sky[data-sky="night"] :is(.market-evening,.market-night) {opacity:1}
+.market-sky[data-sky="rail"] .market-day {background-image:url('../../assets/images/market-rail.png')}
+.market-day i, .market-evening i {position:absolute; display:block}
+.market-sky[data-sky="river"] .market-day i {
+  width:11px;
+  height:4px;
+  top:606px;
+  background:#f86d43;
+  box-shadow:2px -2px #ffe4ad, 181px 0 #244671, 184px -2px #fbf3ce, 658px 0 #fff6d6, 660px -2px #264379;
+  animation:market-cross 34s linear infinite;
+}
+.market-sky[data-sky="river"] .market-day i + i {animation:market-cross 42s linear -19s reverse infinite; top:608px}
+@keyframes market-cross {from{transform:translateX(-680px)} to{transform:translateX(1280px)}}
+.market-sky[data-sky="sunset"] .market-evening i {
+  top:398px; left:1100px; width:80px; height:4px;
+  background:#fff3d6a8; box-shadow:30px 8px #fff3d6ae, -22px 4px #fff3d6a1;
+  animation:market-cloud 14s ease-in-out infinite alternate;
+}
+@keyframes market-cloud {from{transform:translateX(-36px)} to{transform:translateX(26px)}}
+.market-empty {display:block;text-align:center; font-size:18px; color:var(--dim)}
+.market-detail .market-empty {margin-top:76px; font-size:22px}
+.market-empty span {display:flex; align-items:center; gap:18px; font-size:27px; color:var(--ink); margin-bottom:18px}
+.market-empty span::before,.market-empty span::after {content:''; flex:1; border-top:2px dashed var(--rule)}
+@media(prefers-reduced-motion:reduce) {
+  .market-sky > div {transition:none}
+}
+.market :is(button,input) {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.market button:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px }
+.market :where(header, h1, footer, footer div, header button, footer button, .market-time, .market-pick, .market-tools, .market-ohlc, dialog div, form) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.market header {height: 86px; padding: 0 42px; font-size: 19px; color: var(--dim)}
+.market-balance {flex-direction:column; align-items:flex-start; gap:1px; min-width:176px}
+.market-balance > span {display:flex; align-self:stretch; justify-content:space-between; gap:10px}
+.market h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink);
+}
+.market h1 i {
+  font-size: 1.15em;
+  background: #f34343;
+  width: 1.6em;
+  height: 1em;
+  clip-path: polygon(0 90%,28% 45%,42% 66%,62% 30%,74% 48%,87% 15%,78% 12%,100% 0,97% 38%,91% 26%,74% 68%,62% 50%,42% 87%,28% 64%,0 100%);
+}
+.market :is(strong,b) {font-weight:normal; color:var(--ink); -webkit-text-stroke:.8px}
+.market strong {font-size:27px}
+.market .market-total {color:var(--total)}
+.market .market-cash {color:var(--cash)}
+.market .market-quote {color:var(--quote)}
+.market .market-held {color:var(--held)}
+.market .market-meta {color:var(--dim)}
+.market-company {display:inline-flex; align-items:center; gap:10px; white-space:nowrap}
+.company-mark {flex:none; width:32px; height:32px}
+.market-tile .company-mark, .market-holdings .company-mark {width:24px; height:24px}
+.market-pick .company-mark {width:40px; height:40px}
+.market :is(header,footer) button svg, .market-time svg {width:1.15em; height:1.15em}
+.market-time {font-size:27px; color:var(--ink); min-width:146px; justify-content:end}
+.market-list {width:970px; margin:14px auto 0}
+.market-list[data-trading=true] {width:1040px}
+.market-list .market-item {
+  display:flex;
+  align-items:center;
+  height:58px;
+  border-bottom:1px solid var(--rule);
+}
+.market-list .market-columns {font-size:19px; height:40px; color:var(--dim); border-bottom-width:2px}
+.market-columns > span {width:140px; text-align:center}
+.market .market-row {
+  display:grid;
+  flex:1;
+  align-items:center;
+  grid-template-columns: 214px 148px 140px 1fr 116px;
+  text-align:right;
+  height:100%;
+  position:relative;
+  padding:0 24px 0 38px;
+}
+.market button.market-row {font-size:25px}
+.market-row > :first-child {text-align:left}
+.market-row > :nth-child(4) {justify-self:center; margin-left:20px}
+button.market-row > :last-child {font-size:23px}
+.market-list[data-trading=true] .market-row {grid-template-columns:210px 146px 124px 1fr 116px}
+.market-item[data-selected=true] {background:var(--selected)}
+.market-row[aria-current=true]::before {content:'▶'; position:absolute; left:12px; font-size:17px}
+.market-row[aria-current=true] > :first-child {-webkit-text-stroke:1px}
+.market-item .market-quote {animation:market-price .25s ease-out}
+.market-row .market-meta {font-size:22px}
+.market[data-scene="night"] .market-company {color:var(--total)}
+
+.market-tiles {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  width:960px;
+  margin:16px auto 0;
+}
+.market-tiles .market-item {position:relative; height:190px}
+.market-tiles .market-item:nth-child(-n+3) {border-bottom:1px solid var(--rule)}
+.market-tiles .market-item:nth-child(3n+2) {border-inline:1px solid var(--rule)}
+.market-tiles .market-item[data-selected=true]::before,
+.market-tiles .market-item[data-selected=true]::after {
+  content:'';
+  position:absolute;
+  width:17px;
+  height:17px;
+  pointer-events:none;
+  border:solid var(--ink);
+}
+.market-tiles .market-item[data-selected=true]::before {top:0; left:0; border-width:3px 0 0 3px}
+.market-tiles .market-item[data-selected=true]::after {bottom:0; right:0; border-width:0 3px 3px 0}
+.market .market-tile {
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-rows:32px 38px 1fr;
+  align-items:center;
+  width:100%;
+  height:100%;
+  padding:14px 23px 17px;
+  text-align:left;
+}
+.market-tile > :first-child {grid-column:1 / -1}
+.market-tile > :nth-child(2) {font-size:26px}
+.market-tile > :nth-child(3) {font-size:21px; justify-self:end}
+.market-tile > :nth-child(4) {grid-column:1 / -1; font-size:18px; color:var(--dim)}
+.market-tile > :last-child {position:absolute; right:23px; top:20px; font-size:17px}
+.market-tile .market-mini {width:100%; color:var(--ink)}
+.market-tiles[data-trading=true] .market-item {height:201px}
+.market-tiles[data-trading=true] .market-tile {padding:8px 21px 52px}
+.market-tiles[data-trading=true] .market-tile > :last-child {top:auto; bottom:18px; left:21px; right:auto}
+.market-tiles .market-trades {position:absolute; bottom:10px; right:17px}
+.market-hint {grid-column:1/-1; justify-self:center; font-size:19px; margin:12px 0; padding:5px 12px; background:var(--selected)}
+.market footer .market-views {gap:0; border:1px solid #859ac9}
+.market-views button {padding:7px 12px; gap:8px; font-size:19px}
+.market-views [aria-pressed=true] {color:#101d37; background:#ffdc87}
+.market-views svg {shape-rendering:crispEdges}
+.market-trades {display:flex; justify-content:center; gap:8px; width:140px; font-size:19px}
+.market-trades button {width:60px; height:37px; background:color-mix(in srgb,var(--paper) 64%, transparent); border:1px solid currentColor}
+.market-trades .market-buy {color:var(--gain)}
+.market-trades .market-sell {color:var(--loss)}
+.market-trades button:enabled:is(:hover,:focus-visible) {color:var(--paper); text-decoration:none}
+.market-trades .market-buy:enabled:is(:hover,:focus-visible) {background:var(--gain)}
+.market-trades .market-sell:enabled:is(:hover,:focus-visible) {background:var(--loss)}
+.market button:disabled {opacity:.5; cursor:not-allowed; text-decoration:none}
+.market-trades button:disabled {
+  opacity:1;
+  color:color-mix(in srgb, var(--dim) 66%, var(--paper));
+  background:var(--paper);
+  border-color:var(--rule);
+}
+.market:lang(en) .market-tile > :nth-child(2) {font-size:22px}
+@keyframes market-price {from {opacity:.68}}
+@media(prefers-reduced-motion:reduce) { .market * {animation:none!important} }
+.market .gain {color:var(--gain)}
+.market .loss {color:var(--loss)}
+.market-mini {width:188px}
+.market svg {display:block; overflow:visible}
+.market-detail {width:900px; margin:auto}
+.market-pick {height:68px; font-size:26px; margin:auto; width:700px}
+.market-pick:has(.market-trades) {width:100%}
+.market-pick .market-trades {width:auto; font-size:23px}
+.market-pick .market-trades button {width:84px; height:45px}
+.market-pick b {font-size:34px}
+.market-pick strong {font-size:38px}
+.market-pick > button {padding:12px}
+.market-tools,.market-ohlc {height:48px; font-size:19px}
+.market-tools {border-bottom:1px solid var(--rule); color:var(--dim)}
+.market-tools button {padding:4px 11px}
+.market-tools button[aria-pressed=true] {background:var(--ink); color:var(--paper)}
+.market-chart svg {cursor:crosshair; width:100%}
+.market-grid,.market-guide {stroke:var(--rule); fill:none}
+.market-guide {stroke:currentColor; stroke-dasharray:4 4; opacity:.45}
+.market-chart text {
+  font:17px 'IF97 Menu',monospace;
+  fill:currentColor;
+  paint-order:stroke;
+  stroke:var(--paper);
+  stroke-width:2.4px;
+}
+.market-chart g[transform] text {stroke:none}
+.market footer {
+  position:absolute;
+  bottom:0;
+  width:100%;
+  padding:0 42px;
+  height:74px;
+  border-top:2px solid #fff1c96b;
+  background:#101d37f7;
+  color:#fff1c9;
+  font-size:22px;
+}
+.market footer > div {gap:30px}
+.market .market-average {margin-right:20px}
+.market-average-lines {display:flex; justify-content:center; gap:34px; font-size:18px}
+.market-average-lines span::before {content:''; display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:8px; background:var(--ma5)}
+.market-average-lines span + span::before {background:var(--ma20)}
+.market {--ma5:#915099; --ma20:#097569}
+.market[data-scene="night"] {--ma5:#e6a8f0; --ma20:#7bdec0}
+.market :is(footer,header,.market-pick,dialog) button:hover {text-decoration:underline; text-underline-offset:6px}
+.market .market-go {background:#ffdc87; color:#111932; padding:12px 26px; -webkit-text-stroke:.7px}
+.market dialog {
+  margin:auto;
+  background:var(--paper);
+  color:var(--ink);
+  padding:24px 32px;
+  border:3px solid var(--dim);
+  box-shadow:8px 8px #0004;
+  width:690px;
+  white-space:normal;
+}
+.market dialog::backdrop {background:#04173177}
+.market dialog :is(div,form) {padding:12px 0; border-bottom:1px solid var(--rule)}
+.market dialog > div, .order-form label {color:var(--dim)}
+.market-holdings {display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; font-size:19px}
+.market-holdings:not(:empty) {margin-top:18px}
+.market-holdings button {display:flex; align-items:center; justify-content:space-between}
+.order-form {--side:var(--gain)}
+.order-form[data-side="sell"] {--side:var(--loss)}
+.order-form :is(#order-status, div > span) b {color:var(--side)}
+.order-form .market-go:enabled {background:var(--side); color:var(--paper)}
+.order-form .market-go:disabled {background:var(--rule); color:var(--dim); opacity:.75}
+.market dialog p {line-height:1.55; font-size:22px; word-break:keep-all; overflow-wrap:anywhere}
+.market dialog .order-form {display:block; border:0; padding:0}
+.order-form > div:first-child > span:last-child {font-size:19px; color:var(--dim)}
+.order-step {display:flex; align-items:stretch}
+.order-step button,.order-form fieldset button {border:1px solid var(--rule); padding:6px 12px}
+.order-step button {width:44px}
+.order-step input::-webkit-inner-spin-button,.order-step input::-webkit-outer-spin-button {appearance:none; margin:0}
+.order-step input {appearance:textfield; width:156px; padding:6px; border:2px solid var(--dim); cursor:text; text-align:center}
+.order-step input[aria-invalid=true] {border-color:var(--gain)}
+.market .order-form > div {border:none; padding:16px 0}
+.order-form fieldset {display:grid; grid-template-columns:1.3fr repeat(4,1fr); gap:9px; border:none; padding:0; margin:0 0 16px; font-size:20px}
+.order-form fieldset button:last-child {border-color:var(--ink); background:var(--ink); color:var(--paper)}
+.market .order-form :is(fieldset,.order-step) button:enabled:is(:hover,:focus-visible) {background:#ffdc87; color:#111932; text-decoration:none}
+.market .order-form > div:last-child {border-top:1px solid var(--rule); padding-bottom:0}
+.order-form .market-go {flex:none}
+#order-status {font-size:21px; line-height:1.45; word-break:keep-all}
+#order-status small {display:block; color:var(--dim); font-size:18px}
+
+.market-tick {opacity:0; pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  .market dialog[open], .solo-exit[open] {animation:market-open 140ms ease-out}
+  .market dialog[open]::backdrop, .solo-exit[open]::backdrop {animation:market-shade 140ms ease-out}
+  .market-tick {animation:market-tick 360ms ease-out}
+}
+@keyframes market-open {from {opacity:0; translate:0 6px}}
+@keyframes market-shade {from {opacity:0}}
+@keyframes market-tick {from {r:4px; opacity:.95} to {r:11px; opacity:0}}
+
+.market header .market-gear {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  color: var(--ink);
+  font-size: 26px;
+}
+.market header .market-gear:is(:hover,:focus-visible) {
+  background: var(--selected);
+}
+.market-gear path {fill: currentColor; fill-rule: evenodd; stroke: none}
+@media (prefers-reduced-motion: no-preference) {
+  .market-gear svg {transition: rotate 160ms steps(4)}
+  .market-gear:hover svg {rotate: 45deg}
+}
+
+/* 모니터 바깥에서도 기존 설정 패널과 같은 비율을 유지한다. */
+.market-settings {
+  width: 680px;
+  height: 450px;
+  max-height: none;
+  padding: 0;
+  margin: auto;
+  border: 3px solid #94acf4;
+  box-shadow: 8px 8px #0004;
+  background: #0e142e;
+  container-type: inline-size;
+}
+.market-settings::backdrop {background: #04173199}
+.market-settings .title-screen__display {clip-path: none}
+.market-settings .settings {inset: 0; font-size: 4.9cqw}
+.market-settings .settings__list {font-size: 3.56cqw; gap: .52cqw}
+.market-settings .settings__footer {font-size: 2.64cqw}
+.market-settings .settings__row input {height: .62em}
+.market-settings .menu-music {gap: .4cqw}
+.market-settings .menu-music i {width: .72cqw}
+
+.market:lang(en) header strong {font-size: 23px}
+.market:lang(en) .market-row > :nth-child(2) {font-size: 20px}
+.market:lang(en) footer {font-size: 20px}
+.market:lang(en) footer > div {gap: 20px}

@@ -1,0 +1,163 @@
+.solo-choice h2 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.56em;
+  color: #75e5d4;
+  font: inherit;
+  margin: 0.7em 0 0;
+  border-top: 0.25em double #39569b;
+  padding: 0.87em 0 0.8em;
+}
+
+.solo-choice h2 svg {
+  width: 1em;
+  height: 1em;
+}
+
+.solo-choice dl {
+  margin: 0 1.3em;
+  padding: 0.42em 0.22em;
+  border-bottom: 0.0625em solid #39569b;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.solo-choice dd:first-of-type {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.04em;
+}
+
+.solo-choice dd:nth-of-type(2) {
+  color: inherit;
+  -webkit-text-stroke: 0;
+}
+
+.solo-choice dd span {
+  font-size: 0.78em;
+  margin-left: 1.2em;
+  color: #c1d6ff;
+}
+
+.solo-choice dd:last-of-type {
+  color: #ffda89;
+  -webkit-text-stroke: 0.035em;
+}
+
+.solo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.72em;
+  margin: 0.9em 1.3em 0;
+}
+
+.solo-actions button {
+  position: relative;
+  padding: 0.38em 0 0.38em 0.6em;
+  font: inherit;
+  color: #fff1c9;
+  border: 0.08em solid #7794d3;
+  background: #111d41;
+  box-shadow: 0.09em 0.13em #080f2a;
+  cursor: pointer;
+}
+
+.solo-actions button:focus {
+  color: #080f2a;
+  border-color: #ffda89;
+  background: #ffda89;
+  -webkit-text-stroke: 0.04em;
+  outline: none;
+}
+
+.solo-actions button:focus::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.69em;
+  transform: translateY(-50%);
+  width: 0.4em;
+  height: 0.65em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.solo-actions button:active {
+  transform: translateY(0.08em);
+  box-shadow: none;
+}
+
+.solo-back {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0.65em auto 0;
+  padding: 0.45em;
+  border: none;
+  font: inherit;
+  font-size: 0.68em;
+  background: #0f1c40;
+  color: #d3e2ff;
+  cursor: pointer;
+}
+
+.solo-back kbd {
+  font: inherit;
+  border: 0.08em solid;
+  padding: 0.1em 0.22em;
+}
+
+.solo-terminal > .solo-back {
+  position: absolute;
+  top: 22.3em;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.solo-back:is(:hover, :focus) {
+  color: #ffda89;
+}
+
+.solo-choice dialog {
+  font: inherit;
+  font-size: min(4.44cqh, 4cqw);
+  width: 21.125em;
+  background: #101d40;
+  color: #fff1c9;
+  border: 0.09em solid #9dbaff;
+  padding: 1.15em 1.3em;
+  box-shadow: 0.22em 0.22em #070f28;
+  text-align: center;
+}
+
+.solo-choice dialog::backdrop {
+  background: #030921ba;
+}
+
+.solo-choice dialog h2 {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: #ffda89;
+  font-size: 1.1em;
+  -webkit-text-stroke: 0.03em;
+}
+
+.solo-choice dialog p {
+  font-size: 0.76em;
+  color: #d3e2ff;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.solo-choice dialog .solo-actions {
+  margin-inline: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .solo-choice dialog[open],
+  .solo-choice nav {
+    animation: solo-show 150ms steps(4);
+  }
+}
