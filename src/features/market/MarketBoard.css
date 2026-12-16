@@ -257,9 +257,12 @@ button.market-row > :last-child {font-size:23px}
 .market-pick > button {padding:12px}
 .market-tools,.market-ohlc {height:48px; font-size:19px}
 .market-tools {border-bottom:1px solid var(--rule); color:var(--dim)}
-.market-tools button {padding:4px 11px}
+.market-tools button {padding:5px 8px}
 .market-tools button[aria-pressed=true] {background:var(--ink); color:var(--paper)}
 .market-chart svg {cursor:crosshair; width:100%}
+.market-plot {touch-action:none; user-select:none}
+.market-plot:active {cursor:grabbing}
+.market-year {stroke:var(--dim); stroke-dasharray:5 4; opacity:.75}
 .market-grid,.market-guide {stroke:var(--rule); fill:none}
 .market-guide {stroke:currentColor; stroke-dasharray:4 4; opacity:.45}
 .market-chart text {
@@ -282,7 +285,7 @@ button.market-row > :last-child {font-size:23px}
   font-size:22px;
 }
 .market footer > div {gap:30px}
-.market .market-average {margin-right:20px}
+.market .market-average {margin-right:8px}
 .market-average-lines {display:flex; justify-content:center; gap:34px; font-size:18px}
 .market-average-lines span::before {content:''; display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:8px; background:var(--ma5)}
 .market-average-lines span + span::before {background:var(--ma20)}

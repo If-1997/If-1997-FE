@@ -43,7 +43,7 @@ export function leaveRoom(roomId: string) {
 
 export async function leaveLobby(player: Identity, roomId: string) {
   async function membership() {
-    const current = await getIdentity()
+    const current = await getIdentity('MULTI')
     if (current.id !== player.id || current.type !== player.type) throw new RequestError('IDENTITY_CHANGED')
     return current
   }

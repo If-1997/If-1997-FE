@@ -33,6 +33,7 @@ export type Table = {
 }
 
 export type Board = {
+  gameId?: string
   syncing?: boolean
   stocks: Stock[]
   turn: number

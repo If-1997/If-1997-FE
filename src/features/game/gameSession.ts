@@ -228,7 +228,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
         const bar = values[code]
         if (!bar) return stock
         return {...stock, price:bar.close, change:percent(initial[code],bar.close),
-          bars:[...stock.bars,{...bar,turn,week}].slice(-52)}
+          bars:[...stock.bars,{...bar,turn,week}]}
       })
     } else if (type === 'RANKING_UPDATED') {
       const result = payload as Standings
@@ -281,6 +281,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     }
     if (stopped || id !== connectionId) return
     if (!game) game = (await startGame(room)).gameId
+    board.gameId = game
     if (stopped) return
     if (!supportsState) {
       await refresh()
@@ -319,9 +320,9 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     applyPortfolio(ledger)
     // 응답이 늦었을 때도 구독으로 받은 최신 서버 시각을 기준으로 남은 시간을 맞춘다.
     const now = pending.reduce((time,event) => Math.max(time,event.serverTime), serverTime)
-    // 직전 연도와 올해의 공개분으로 차트의 최근 52주와 연간 등락을 복원한다.
+    // 첫해부터 서버가 공개한 주봉만 복원한다.
     for (const news of market.news) {
-      if (news.turn < loop.turn-1 || news.turn > loop.turn) continue
+      if (news.turn < 1 || news.turn > loop.turn) continue
       const current = news.turn === loop.turn
       apply({type:'PHASE_CHANGED', serverTime:now, payload:{
         turn:news.turn, phase:current ? loop.phase : 'PLAYBACK', endsAt:current ? loop.phaseEndsAt : null,

@@ -42,8 +42,8 @@ function TypedText({ text, active }: { text: string, active: boolean }) {
 
 type Preview = { resume?: { turn: number, totalAsset: number }, back: () => void }
 
-function SoloLoading({ nickname, preview, resume = preview?.resume, children, onBack = preview?.back }: {
-  nickname: string, preview?: Preview, resume?: Preview['resume'], children?: ReactNode, onBack?: () => void
+function SoloLoading({ nickname, multiplayer, preview, resume = preview?.resume, children, onBack = preview?.back }: {
+  nickname: string, multiplayer?: boolean, preview?: Preview, resume?: Preview['resume'], children?: ReactNode, onBack?: () => void
 }) {
   const english = useMenuSettings(state => state.english)
   const scale = useMenuSettings(state => state.scale)
@@ -61,7 +61,7 @@ function SoloLoading({ nickname, preview, resume = preview?.resume, children, on
 
   useEffect(() => {
     const timers = cues.map(([name, delay], index) => {
-      if (preview && (name === 'fade' || name === 'turn')) return
+      if ((preview || multiplayer) && (name === 'fade' || name === 'turn')) return
       if (reduced && name !== 'turn') return
       return window.setTimeout(() => {
         setStep(index)
@@ -69,9 +69,9 @@ function SoloLoading({ nickname, preview, resume = preview?.resume, children, on
       }, reduced ? 3200 : delay)
     })
     return () => timers.forEach(timer => window.clearTimeout(timer))
-  }, [reduced, preview])
+  }, [reduced, preview, multiplayer])
 
-  useEscape(onBack, current !== 'turn')
+  useEscape(onBack, !multiplayer && current !== 'turn')
 
   if (current === 'turn') return children
 

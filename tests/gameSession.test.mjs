@@ -395,3 +395,28 @@ test('함께 하기는 배속을 요청하지 않고 내 준비 상태와 내 �
   game.receive(23, 'GAME_FINISHED', {gameId: 'game'})
   assert.deepEqual(game.board.finishedGame, {gameId: 'game', rank: 2, asset: 700})
 })
+
+for (const mode of ['SINGLE','MULTI']) {
+  test(mode + ' 첫해부터 10년간의 공개 주봉을 복원하고 실시간 마지막 주를 이어 붙인다', async t => {
+    const game = await connectedGame(t, mode, undefined, snapshot => {
+      snapshot.loop.turn = 10
+      snapshot.loop.phase = 'PLAYBACK'
+      snapshot.seq = 22
+      snapshot.market.news = Array.from({length:10}, (_,i) => ({
+        turn:i+1, news:[{headline:'연도 '+(i+1)}], startPrices:{TAESAN:100},
+      }))
+      snapshot.market.revealedCandles = Array.from({length:519}, (_,i) => ({
+        ...candle(i%52+1), turn:Math.floor(i/52)+1,
+      }))
+      return Response.json(snapshot)
+    })
+    game.receive(22, 'CANDLE', {...candle(51),turn:10})
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(game.board.stocks[0].bars.length,519)
+    game.receive(23, 'CANDLE', {...candle(52),turn:10})
+    const bars = game.board.stocks[0].bars
+    assert.equal(bars.length,520)
+    assert.deepEqual([bars[0].turn,bars[0].week,bars.at(-1).turn,bars.at(-1).week],[1,1,10,52])
+    assert.deepEqual(game.board.headlines,['연도 10'])
+  })
+}
