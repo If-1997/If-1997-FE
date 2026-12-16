@@ -1,0 +1,10 @@
+# 인증서 발급 확인 외에는 모두 HTTPS로 보낸다.
+server {
+    listen 80;
+    access_log /var/log/nginx/access.log safe;
+    include /etc/nginx/snippets/acme.conf;
+
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
