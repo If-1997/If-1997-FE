@@ -1,0 +1,22 @@
+.lobby-body {
+  position:absolute; inset:21% 9% 18%; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  gap:.64cqw; font-size:1.26cqw; line-height:1.25
+}
+.invite-bar {display:flex; align-items:center; justify-content:space-between; padding-bottom:.55cqw; border-bottom:3px double #4966a6}
+.invite-bar button:first-child {padding:0; color:#ffdc86; letter-spacing:.11em; font-size:1.7cqw; gap:.7em}
+.invite-bar span {color:#b8d2ff; letter-spacing:normal; font-size:1.14cqw}
+.invite-bar button:last-child {font-size:1.1cqw; color:#8ff0d8; padding:.3em .55em; border:1px solid #6281bd}
+.lobby-columns {display:grid; grid-template-columns:46% 1fr; min-height:0; gap:.72cqw}
+.lobby-columns > ol {display:grid; grid-template-rows:repeat(4,1fr); min-width:0; margin:0; padding:0 .7cqw 0 0; border-right:1px solid #455e93}
+.lobby-columns > ol li {min-width:0; display:grid; grid-template-columns:2em 1fr auto; gap:.2em; align-items:center; border-bottom:1px solid #354d84}
+.lobby-columns > ol li:last-child {border:0}
+.lobby-columns > ol bdi {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lobby-columns > ol span {color:#96ade8}
+.lobby-columns > ol small {color:#a3b9f4; font-size:.8em}
+.lobby-columns > ol [data-self=true] bdi, .lobby-columns > ol [data-self=true] small {color:#86f1dc}
+.lobby-columns > ol [data-open=true] {color:#899cd2}
+.lobby-columns .room-chat {min-height:0; font-size:1.03cqw}
+.lobby-body .lobby-start, .lobby-body > p {font-size:1.25cqw; margin:0; text-align:center; padding:.4em; justify-content:center; background:#ffdb89; color:#101b3d}
+.lobby-body .lobby-start:disabled,.lobby-body > p {background:#20345c; color:#c1d5fc}
+.lobby-body button:enabled:is(:hover,:focus-visible) {text-decoration:underline; text-underline-offset:.2em}
+.invite-preview {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
