@@ -60,13 +60,16 @@ export async function pendingChange() {
   return change
 }
 
-// 남길 로그인 수단을 먼저 인증한다. 공급자 식별자와 확인값은 URL이나 저장소에 복사하지 않는다.
+// 공급자 식별자와 확인값은 URL이나 저장소에 복사하지 않는다.
 export async function startVerification(target: Provider, unlink: boolean) {
   const action = unlink ? 'unlink' : 'link'
   const {authorizationUrl} = await api<{authorizationUrl: string}>('auth/' + target.toLowerCase() + '/' + action, {})
   const url = new URL(authorizationUrl)
-  const expected = target === 'GOOGLE' ? 'https://nid.naver.com/oauth2.0/authorize' : 'https://accounts.google.com/o/oauth2/v2/auth'
-  if (url.origin + url.pathname !== expected || url.username || url.password) {
+  // target은 연결·해제할 수단이다. 남길 수단을 먼저 인증하므로 구글이 대상이면 네이버로 시작한다.
+  const expectedProofUrl = target === 'GOOGLE'
+    ? 'https://nid.naver.com/oauth2.0/authorize'
+    : 'https://accounts.google.com/o/oauth2/v2/auth'
+  if (url.origin + url.pathname !== expectedProofUrl || url.username || url.password) {
     throw new RequestError('ACCOUNT_VERIFICATION_FAILED')
   }
   return url.href
