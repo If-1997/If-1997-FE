@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useEscape } from './useFullscreen'
+import { useEscape } from '../hooks/useFullscreen'
 import { Outlet, useMatch } from 'react-router-dom'
 import coffeeSteam from '../assets/images/title/coffee-steam.png'
 import titleImage from '../assets/images/title/title-screen-computer.png'
-import useMenuMusic, { MusicContext } from './MenuMusic'
-import { useMenuSettings } from './menuSettings'
+import useMenuMusic, { MusicContext } from '../hooks/useMenuMusic'
+import { useMenuSettings } from '../hooks/useMenuSettings'
 import './TitleScreen.css'
 
 // 창문 안의 가로 위치와 낙하 주기. 먼 눈일수록 작고 느리다.

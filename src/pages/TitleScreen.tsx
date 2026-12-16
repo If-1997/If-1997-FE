@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import powerOnSound from '../assets/audio/crt-power-on.wav?inline'
-import { useMusicControls } from './MenuMusic'
-import { useMenuSettings } from './menuSettings'
+import { useMusicControls } from '../hooks/useMenuMusic'
+import { useMenuSettings } from '../hooks/useMenuSettings'
 
 const powerOffMs = 240
 

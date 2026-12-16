@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useMenuSettings } from './menuSettings'
-import SoloChoice from './SoloChoice'
-import SoloLoading from './SoloLoading'
-import GameLogo from './GameLogo'
-import SeoulNight from './SeoulNight'
-import { useEscape } from './useFullscreen'
-import { moveSelection } from './menuKeys'
-import SoloMarket, { SoloStatus } from './market/SoloMarket'
-import { api, leaveLobby, RequestError, soloError, soloState, type Identity } from './market/soloApi'
+import { useMenuSettings } from '../hooks/useMenuSettings'
+import SoloChoice from '../features/game/SoloChoice'
+import SoloLoading from '../features/game/SoloLoading'
+import GameLogo from '../components/GameLogo'
+import SeoulNight from '../components/SeoulNight'
+import { useEscape } from '../hooks/useFullscreen'
+import { moveSelection } from '../utils/menuKeys'
+import GameScreen, { GameStatus } from './GameScreen'
+import { RequestError } from '../api/client'
+import { getIdentity, type Identity } from '../features/auth/authApi'
+import { abandonRoom, leaveLobby } from '../features/lobby/roomApi'
+import { gameError, gameState } from '../features/game/gameApi'
 
 type Summary = { turn: number, totalAsset: number }
 type Entry =
@@ -39,14 +42,14 @@ export default function SoloEntry() {
     async function check() {
       const { conflict, replay } = attempt
       // 회원 세션이 만료됐을 때 손님 계정을 자동 생성하지 않는다.
-      const user = await api<Identity>('me')
+      const user = await getIdentity()
       if (!active) return
       if (fromMenu && player !== user.type + ':' + user.id) throw new RequestError('IDENTITY_CHANGED')
       if (user.mode === 'MULTI') {
         setEntry({ screen: 'multi', user })
       } else if (user.mode === 'SINGLE' && user.roomId && user.gameId) {
         if (!fromMenu && !replay) return setEntry({ screen: 'play', user, direct: true })
-        const { loop, ledger } = await soloState(user.gameId)
+        const { loop, ledger } = await gameState(user.gameId)
         if (active) setEntry({ screen: 'choice', user, summary: { turn: loop.turn, totalAsset: ledger.totalAsset } })
       } else if (!fromMenu && !replay && user.type === 'GUEST' && !user.roomId) {
         navigate('/enter', { replace: true })
@@ -59,7 +62,7 @@ export default function SoloEntry() {
     // StrictMode가 즉시 정리한 첫 마운트에서는 인증 요청을 보내지 않는다.
     queueMicrotask(() => {
       if (active) void check().catch(error => {
-        if (active) setEntry({ screen: 'status', message: soloError(error) })
+        if (active) setEntry({ screen: 'status', message: gameError(error) })
       })
     })
     return () => { active = false }
@@ -71,17 +74,17 @@ export default function SoloEntry() {
     setEntry({ screen: 'status', message: '새 게임을 준비하고 있습니다...' })
     try {
       // 확인창에서 선택한 방만 포기한다. 실패하면 새 방을 만들지 않는다.
-      await api('rooms/'+user.roomId+'/abandon', {})
+      await abandonRoom(user.roomId)
       setAttempt({ replay: true, conflict: false })
     } catch (error) {
-      setEntry({ screen: 'status', message: soloError(error) })
+      setEntry({ screen: 'status', message: gameError(error) })
     } finally {
       restarting.current = false
     }
   }
 
   if (entry.screen === 'status') return <main className="solo-loading" style={{ width: scale+'vw', height: scale+'dvh' }}>
-    <SoloStatus message={entry.message} onBack={back} />
+    <GameStatus message={entry.message} onBack={back} />
   </main>
   const { user } = entry
   if (entry.screen === 'multi') return <MultiplayerChoice user={user} onBack={back} onChecked={current => {
@@ -95,7 +98,7 @@ export default function SoloEntry() {
       else setEntry({ screen: 'play', user, resume: entry.summary })
     }} />
 
-  const market = <SoloMarket user={user} scale={scale} onBack={back} onReplay={() => {
+  const market = <GameScreen user={user} scale={scale} onBack={back} onReplay={() => {
     setEntry(checking)
     setAttempt({ replay: true, conflict: false })
   }} onConflict={() => {

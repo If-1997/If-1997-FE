@@ -1,17 +1,18 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import './MainMenu.css'
-import { useMenuSettings } from './menuSettings'
-import { useEscape } from './useFullscreen'
-import MenuHeader from './MenuHeader'
-import RecordsPanel from './RecordsPanel'
-import HowToPlay from './HowToPlay'
-import SettingsPanel from './SettingsPanel'
-import { useMenuSound } from './useMenuSound'
-import AccountPanel, { type Access } from './AccountPanel'
-import MemberPanel from './MemberPanel'
-import Multiplayer from './Multiplayer'
-import { api, RequestError, type Identity } from './market/soloApi'
+import { useMenuSettings } from '../hooks/useMenuSettings'
+import { useEscape } from '../hooks/useFullscreen'
+import MenuHeader from '../components/MenuHeader'
+import RecordsPanel from '../features/records/RecordsPanel'
+import HowToPlay from '../components/HowToPlay'
+import SettingsPanel from '../features/settings/SettingsPanel'
+import { useMenuSound } from '../hooks/useMenuSound'
+import AccountPanel, { type Access } from '../features/auth/AccountPanel'
+import MemberPanel from '../features/auth/MemberPanel'
+import LobbyPanel from '../features/lobby/LobbyPanel'
+import { RequestError } from '../api/client'
+import { getIdentity, type Identity } from '../features/auth/authApi'
 
 type Panel = Access | 'guide' | 'records' | 'settings' | 'multi' | 'account'
 
@@ -46,7 +47,7 @@ function MainMenu() {
     async function refresh() {
       const request = ++latest
       try {
-        const identity = await api<Identity>('me')
+        const identity = await getIdentity()
         if (latest !== request) return
         identify(identity)
         if (panel === 'login' && loginError && identity.type === 'USER') setPanel('account')
@@ -146,7 +147,7 @@ function MainMenu() {
     onBack={backToMenu} onUpdate={identify}
     clearCallback={() => { if (location.search) navigate('/enter', {replace:true}) }}
     onLogin={() => { identify(null); navigate('/enter', {replace:true}); setPanel('login') }} />
-  if (panel === 'multi') return <Multiplayer key={user && user.type + ':' + user.id}
+  if (panel === 'multi') return <LobbyPanel key={user && user.type + ':' + user.id}
     ref={multiplayer} user={user} invite={invite} onBack={backToMenu}
     onAccess={(next, value) => { setInvite(value); setPanel(next) }} />
   if (panel) return <AccountPanel key={panel} access={panel} user={user ?? null} code={invite}

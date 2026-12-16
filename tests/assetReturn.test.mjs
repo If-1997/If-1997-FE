@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assetReturn, direction } from '../src/pages/market/model.ts'
+import { assetReturn, direction } from '../src/utils/format.ts'
 
 test('시작 자산 기준으로 보합, 수익, 손실을 구분한다', () => {
   for (const [total, rate, color] of [
