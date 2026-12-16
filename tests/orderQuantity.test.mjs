@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { orderEstimate, orderLimit } from '../src/pages/market/orderQuantity.ts'
+import { orderEstimate, orderLimit } from '../src/features/trade/orderQuantity.ts'
 
 test('수수료를 포함한 1주 가격이 있어야 매수할 수 있다', () => {
   const stock = {price: 18_500, held: 0}

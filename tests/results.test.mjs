@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gameResults, memberStats, formatRate, guestStats, saveGuestGame, signedProfit, soloResult } from '../src/pages/market/results.ts'
-import { guestForNewGame } from '../src/pages/market/soloApi.ts'
+import { gameResults, memberStats, formatRate, guestStats, saveGuestGame, signedProfit, soloResult } from '../src/features/records/results.ts'
+import { guestForNewGame } from '../src/features/auth/authApi.ts'
 
 const guest = { type: 'GUEST', id: 'guest-1', nickname: '별나무', mode: null, roomId: null, gameId: null }
 

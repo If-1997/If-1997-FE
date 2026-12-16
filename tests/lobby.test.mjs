@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { leaveLobby } from '../src/pages/market/soloApi.ts'
+import { leaveLobby } from '../src/features/lobby/roomApi.ts'
 
 const lobby = { type:'USER', id:'player', mode:'MULTI', roomId:'room', gameId:null }
 const free = { ...lobby, mode:null, roomId:null }

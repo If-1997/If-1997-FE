@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import {
   confirmChange, currentMember, normalizedName, pendingChange, renameMember,
   startVerification, validName,
-} from '../src/pages/memberApi.ts'
+} from '../src/features/auth/memberApi.ts'
 
 test('닉네임은 한글을 조합한 뒤 2~12자로 검사하고 이모지도 한 글자로 센다', () => {
   const check = input => validName(normalizedName(input))
