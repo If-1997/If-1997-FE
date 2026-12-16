@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { leaveLobby } from '../src/pages/market/soloApi.ts'
+
+const lobby = { type:'USER', id:'player', mode:'MULTI', roomId:'room', gameId:null }
+const free = { ...lobby, mode:null, roomId:null }
+const playing = { ...lobby, gameId:'game' }
+
+function scenario(t, ...responses) {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(options.method + ' ' + url)
+    const result = responses.shift()
+    if (result instanceof Error) throw result
+    return result === 204 ? new Response(null, {status:204}) : Response.json(result)
+  })
+  return calls
+}
+
+test('방을 만든 직후 메뉴 정보가 오래됐어도 해당 대기실에서 나간 뒤 배정 해제를 확인한다', async t => {
+  const calls = scenario(t, lobby, 204, free)
+  assert.deepEqual(await leaveLobby(free, 'room'), free)
+  assert.deepEqual(calls, ['GET /api/me', 'POST /api/rooms/room/leave', 'GET /api/me'])
+})
+
+test('퇴장과 동시에 게임이 시작되면 성공 응답이 와도 진행 중인 판을 유지한다', async t => {
+  scenario(t, lobby, 204, playing)
+  assert.deepEqual(await leaveLobby(lobby, 'room'), playing)
+})
+
+test('이미 퇴장했거나 다른 방으로 이동했거나 게임이 시작되면 퇴장을 요청하지 않는다', async t => {
+  const other = { ...lobby, roomId:'another' }
+  const calls = scenario(t, free, other, playing)
+  for (const current of [free, other, playing]) {
+    assert.deepEqual(await leaveLobby(lobby, 'room'), current)
+  }
+  assert.deepEqual(calls, Array(3).fill('GET /api/me'))
+})
+
+test('퇴장 요청이 실패하고 자리가 남으면 전환을 막고 다시 시도할 수 있다', async t => {
+  scenario(t, lobby, new TypeError('offline'), lobby, lobby, 204, free)
+  await assert.rejects(leaveLobby(lobby, 'room'), /LEAVE_FAILED/)
+  assert.deepEqual(await leaveLobby(lobby, 'room'), free)
+})
+
+test('응답만 유실되고 실제로 퇴장했으면 다시 요청하지 않는다', async t => {
+  const calls = scenario(t, lobby, new TypeError('offline'), free)
+  assert.deepEqual(await leaveLobby(lobby, 'room'), free)
+  assert.equal(calls.filter(call => call.startsWith('POST')).length, 1)
+})
+
+test('다른 탭에서 계정이 바뀌면 새 계정의 방을 나가거나 혼자 하기를 시작하지 않는다', async t => {
+  const calls = scenario(t, {...lobby, id:'other'}, lobby, 204, {...free, type:'GUEST'})
+  await assert.rejects(leaveLobby(lobby, 'room'), /IDENTITY_CHANGED/)
+  assert.deepEqual(calls, ['GET /api/me'])
+  await assert.rejects(leaveLobby(lobby, 'room'), /IDENTITY_CHANGED/)
+})

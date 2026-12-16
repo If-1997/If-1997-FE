@@ -1,0 +1,24 @@
+.trading-room {position:absolute; z-index:2; left:0; right:0; bottom:74px; height:86px; display:flex; align-items:stretch; padding:10px 30px; font-size:18px; color:#fff1c9; background:#091634ed; border-top:2px solid #819dcd}
+.traders {flex:1; display:flex; list-style:none; padding:0; margin:0; min-width:0}
+.traders li {flex:1; min-width:0; display:grid; grid-template-columns:auto 1fr auto; column-gap:8px; align-items:center; padding:1px 13px; border-right:1px solid #526895}
+.traders small {grid-column:1/-1; color:#c1d3fb; font-size:16px; white-space:pre}
+.traders bdi,.trading-room small {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.trader-seat {color:#a6bcf2}
+.traders [data-self=true] :is(.trader-seat,bdi) {color:#ffda82}
+.trader-state {font-size:15px; color:#adc8fa}
+.trader-state[data-ready=true] {color:#79f0cf}
+.traders [data-away=true] .trader-state {color:#ffa199}
+.market .room-chat-open {display:grid; width:222px; gap:5px; padding:5px 0 5px 18px; text-align:left; color:#fcdf99; grid-template-columns:minmax(0,1fr)}
+.room-chat-open span {display:flex; gap:9px; align-items:center}
+.room-chat-open small {color:#dbe7ff; font-size:16px}
+.chat-window {position:absolute; bottom:100%; right:30px; width:410px; padding:15px 18px 18px; background:#101f42; border:2px solid #9eb6f6; box-shadow:6px 6px #07102863}
+.market .chat-window > button {display:block; margin:0 0 10px auto; color:#b7ccf4}
+.chat-window .room-chat {height:252px; font-size:19px}
+.market .room-chat form {gap:0}
+.market:has(.trading-room) .market-hint {margin:6px 0 0; font-size:17px}
+.market footer:has(.emergency-open) > div {gap:16px}
+.market .emergency-open {color:#ffcf86; border:1px solid; padding:7px 10px; font-size:18px}
+.market .emergency-open:disabled {color:#99a6bf}
+.emergency-sale {font-size:21px; line-height:1.4}
+.emergency-sale .market-holdings button {padding:6px}
+.emergency-sale [aria-pressed=true] {outline:2px solid var(--dim)}

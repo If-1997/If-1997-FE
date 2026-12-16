@@ -1,0 +1,79 @@
+.guide__page,
+.guide__footer {
+  position: absolute;
+  right: 12%;
+  line-height: 1.3;
+  font-size: 1.38cqw;
+  -webkit-text-stroke: 0.018em;
+}
+
+.guide__chapter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25cqw;
+  color: #a2b7ff;
+}
+
+.guide__page {
+  top: 23%;
+  left: 9%;
+}
+
+.guide__page h2 {
+  margin: 0;
+  color: #ffda89;
+  font: inherit;
+  font-size: 1.76cqw;
+}
+
+.guide__page p {
+  margin: 0 0 0.92cqw;
+  word-break: keep-all;
+}
+
+.guide__page strong {
+  display: inline-block;
+  width: 5.2em;
+  color: #a2b7ff;
+  font-weight: inherit;
+}
+
+.guide__footer {
+  left: 9%;
+  bottom: 10%;
+  display: flex;
+  gap: 0.85em;
+  color: #a2b7ff;
+}
+
+.guide__footer button {
+  padding: 0.25em 0.5em;
+  gap: 0.5em;
+}
+
+.guide__footer button:first-child {
+  padding-left: 0;
+  margin-right: auto;
+}
+
+.guide__footer kbd {
+  border: 0.08em solid;
+  font: inherit;
+  padding: 0 0.24em;
+}
+
+.guide__footer button:last-child {
+  min-width: 5em;
+  justify-content: center;
+  color: #10172f;
+  background: #ffda89;
+}
+
+.guide__footer button:not(:disabled):hover { color: #fff1c9; }
+.guide__footer button:last-child:hover { color: #10172f; background: #ffb958; }
+.guide__footer button:disabled { opacity: 0.35; cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide__page { animation: menu-line 140ms steps(4) backwards; }
+}
