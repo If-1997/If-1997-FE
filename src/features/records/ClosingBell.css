@@ -1,0 +1,56 @@
+.closing-bell {
+  margin:auto;
+  padding:28px 38px 32px;
+  width:646px;
+  max-height:none;
+  border:3px solid #91adf1;
+  background:#0d1839;
+  color:#fff1c9;
+  box-shadow:inset 0 0 0 5px #162956, 8px 8px #030920;
+  font:24px/1.25 'IF97 Menu', monospace;
+  -webkit-text-stroke:.03em;
+}
+.closing-bell::backdrop {background:#030925b8}
+.closing-bell header, .closing-owner {display:flex; align-items:center; justify-content:space-between}
+.closing-bell header {padding-bottom:18px; border-bottom:6px double #48649e; color:#adbef4; font-size:20px}
+.closing-bell h2 {display:flex; align-items:center; gap:14px; font:34px 'IF97 Menu', monospace; margin:0; color:#ffdd8c}
+.closing-bell svg {width:40px; height:40px; transform-origin:50% 12%}
+.closing-owner {margin:16px 0 12px; height:38px}
+.closing-owner span, .closing-owner button {padding:3px 13px; font:inherit; background:none; color:#78ecd5; border:2px solid}
+.closing-owner button {cursor:pointer; font-size:19px}
+.closing-owner [data-outcome="BANKRUPT"] {color:#9ec4ff}
+.closing-owner [data-outcome="BARELY"] {color:#ffda8a}
+.closing-total {text-align:center; color:#bed2ff; font-size:21px; padding:17px 0 19px; background:#14254d}
+.closing-total strong {display:block; color:#ffdd8c; font:46px/1.38 'IF97 Menu', monospace; margin:3px 0}
+.closing-total span {display:block; min-height:32px; font-size:26px}
+.closing-total .gain {color:#ff968e}
+.closing-total .loss {color:#9dc5ff}
+.closing-bell dl {display:grid; grid-template-columns:1fr auto; gap:10px; margin:18px 0 20px; color:#a9c3ff; font-size:21px}
+.closing-bell dd {margin:0; text-align:right; color:#fff1c9}
+.closing-bell dd:last-child {color:#78ecd5}
+.closing-bell nav {margin:0; padding-top:21px; border-top:2px solid #48649e}
+.closing-bell nav button {height:55px}
+.closing-bell nav button:hover {border-color:#ffda89; text-decoration:underline; text-underline-offset:5px}
+@media (prefers-reduced-motion:no-preference) {
+  .closing-bell[open] {animation:solo-show .18s steps(4)}
+  .closing-bell[open] svg {animation:closing-ring .65s steps(3)}
+}
+@keyframes closing-ring {
+  15%, 55% {rotate:16deg}
+  35%, 75% {rotate:-16deg}
+}
+.final-standings {padding:0; margin:12px 0; font-size:19px; list-style:none}
+.final-standings li {display:grid; grid-template-columns:54px minmax(0,1fr) 113px 165px; align-items:center; gap:7px; padding:8px; color:#c4d7ff}
+.final-standings li[data-self=true] {background:#243965; color:#ffdf8c}
+.final-standings bdi {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.final-standings li span:last-child {text-align:right}
+.market-review {font-size:18px; margin-bottom:14px}
+.market-review div {background:#14254d; display:flex; justify-content:space-between; color:#c4d7ff; padding:13px}
+.market-review div b {color:#ffdd8c}
+.market-review h3 {font:inherit; margin:14px 0 8px}
+.market-review ol {margin:0; padding:0; list-style:none}
+.market-review li {display:grid; grid-template-columns:1fr 2fr 1fr auto; padding:3px 13px}
+.market-review li:nth-child(odd) {background:#14254d}
+.market-review li span:first-child {color:#a9c3ff}
+.market-review li b {color:#ffad9b}
+.market-review li [data-genuine=true] {color:#78ecd5}
