@@ -18,7 +18,7 @@
 .access-remember {display:flex; align-items:center; gap:.5em; font-size:1.4cqw; cursor:pointer; padding:.18em}
 .access-remember input {width:1em; height:1em; accent-color:#ffda89; margin:0}
 .access-body small {font-size:1.15cqw; color:#acbef3}
-.access-body input:not([type=checkbox]) {display:block; margin-top:.52em; width:100%; background:#0a1230; color:#ffe6b2; border:2px solid #6c85ce; padding:.42em; font:inherit; user-select:text}
+.access-body input:not([type=checkbox]) {display:block; margin-top:.52em; width:100%; background:#0a1230; color:#ffe6b2; border:2px solid #6c85ce; padding:.35em .42em; font:inherit; line-height:1.2; min-height:2em; user-select:text}
 .access-body input:focus-visible {outline:2px solid #ffda89}
 .access-foot {bottom:8%; font-size:1.15cqw; color:#bccfff; gap:1em}
 .access-foot button {padding:0; flex:none; gap:.5em}
