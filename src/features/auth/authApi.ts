@@ -1,6 +1,10 @@
 import { api, RequestError } from '../../api/client.ts'
 
+type Activity = { roomId: string, gameId: string | null, mode: 'SINGLE' | 'MULTI' }
+
 export type Identity = {
+  single?: Activity | null
+  multi?: Activity | null
   type: 'GUEST' | 'USER'
   id: string
   nickname: string
@@ -9,8 +13,16 @@ export type Identity = {
   mode: 'SINGLE' | 'MULTI' | null
 }
 
-export function getIdentity() {
-  return api<Identity>('me')
+// 구버전 서버에 모드별 필드가 없으면 기존 단일 방 진입 규칙을 유지한다.
+export function forMode(user: Identity, mode: Activity['mode']): Identity {
+  const activity = mode === 'SINGLE' ? user.single : user.multi
+  if (activity === undefined) return user
+  return { ...user, roomId: activity?.roomId ?? null, gameId: activity?.gameId ?? null, mode: activity?.mode ?? null }
+}
+
+export async function getIdentity(mode?: Activity['mode']) {
+  const user = await api<Identity>('me')
+  return mode ? forMode(user, mode) : user
 }
 
 export function loginGuest(nickname: string) {

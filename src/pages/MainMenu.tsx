@@ -12,7 +12,7 @@ import AccountPanel, { type Access } from '../features/auth/AccountPanel'
 import MemberPanel from '../features/auth/MemberPanel'
 import LobbyPanel from '../features/lobby/LobbyPanel'
 import { RequestError } from '../api/client'
-import { getIdentity, type Identity } from '../features/auth/authApi'
+import { forMode, getIdentity, type Identity } from '../features/auth/authApi'
 
 type Panel = Access | 'guide' | 'records' | 'settings' | 'multi' | 'account'
 
@@ -148,7 +148,7 @@ function MainMenu() {
     clearCallback={() => { if (location.search) navigate('/enter', {replace:true}) }}
     onLogin={() => { identify(null); navigate('/enter', {replace:true}); setPanel('login') }} />
   if (panel === 'multi') return <LobbyPanel key={user && user.type + ':' + user.id}
-    ref={multiplayer} user={user} invite={invite} onBack={backToMenu}
+    ref={multiplayer} user={user && forMode(user, 'MULTI')} invite={invite} onBack={backToMenu}
     onAccess={(next, value) => { setInvite(value); setPanel(next) }} />
   if (panel) return <AccountPanel key={panel} access={panel} user={user ?? null} code={invite}
     provider={provider} error={query.get('loginError')} onBack={backToMenu}

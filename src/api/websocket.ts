@@ -5,6 +5,7 @@ export type Envelope = { type: string, roomId: string, seq: number, serverTime: 
 
 export function roomEvents(roomId: string, receive: (event: Envelope) => void, disconnected: (error?:unknown) => void) {
   const url = new URL('/ws', location.href)
+  url.searchParams.set('roomId', roomId)
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   const socket = new WebSocket(url, 'v12.stomp')
   const lastSeq = new Map<string, number>()

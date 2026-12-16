@@ -42,7 +42,7 @@ export default function SoloEntry() {
     async function check() {
       const { conflict, replay } = attempt
       // 회원 세션이 만료됐을 때 손님 계정을 자동 생성하지 않는다.
-      const user = await getIdentity()
+      const user = await getIdentity('SINGLE')
       if (!active) return
       if (fromMenu && player !== user.type + ':' + user.id) throw new RequestError('IDENTITY_CHANGED')
       if (user.mode === 'MULTI') {
@@ -98,7 +98,7 @@ export default function SoloEntry() {
       else setEntry({ screen: 'play', user, resume: entry.summary })
     }} />
 
-  const market = <GameScreen user={user} scale={scale} onBack={back} onReplay={() => {
+  const market = <GameScreen user={user} restoringSolo={entry.direct} scale={scale} onBack={back} onReplay={() => {
     setEntry(checking)
     setAttempt({ replay: true, conflict: false })
   }} onConflict={() => {

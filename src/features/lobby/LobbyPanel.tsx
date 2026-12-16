@@ -50,6 +50,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   const leaving = useRef(false)
   const seatRequest = useRef<{roomId:string, result:Promise<number>} | null>(null)
   const roomId = created || (user?.mode === 'MULTI' ? user.roomId : null)
+  const resumingGame = !created && !!user?.gameId
   const code = input.trim().toUpperCase()
   function error(err:unknown) {
     setProblem(err instanceof RequestError ? err.message : 'FAILED')
@@ -82,7 +83,10 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       const request = ++latest
       const data = await getRoom(roomId)
       if (!active || leaving.current || request !== latest) return
-      if (data.status === 'PLAYING') return navigate('/multi',{replace:true})
+      // 참가 직후 구독이 완료되기 전에 시작한 방도 최초 연출을 보여 준다.
+      if (data.status === 'PLAYING') return navigate('/multi', {
+        replace:true, state:resumingGame ? null : {startedRoom:roomId},
+      })
       if (seatRequest.current?.roomId !== roomId) {
         seatRequest.current = {roomId, result:mySeat(data)}
       }
@@ -102,7 +106,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     }
     const stream = roomEvents(roomId, event => {
       if (!active || leaving.current) return
-      if (event.type === 'GAME_STARTED') void navigate('/multi',{replace:true})
+      if (event.type === 'GAME_STARTED') void navigate('/multi',{replace:true, state:{startedRoom:roomId}})
       else if (event.type === 'CHAT') {
         const line = event.payload as ChatLine
         setMessages(previous => [...previous,line].slice(-50))
@@ -125,7 +129,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       channel.current = null
       stream.close()
     }
-  }, [roomId,navigate,retry])
+  }, [roomId,navigate,retry,resumingGame])
 
   async function back() {
     if (busy || leaving.current) return
@@ -167,7 +171,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       } else {
         if (!roomId) return setProblem('NOT_IN_ROOM')
         await startGame(roomId)
-        navigate('/multi',{replace:true})
+        navigate('/multi',{replace:true, state:{startedRoom:roomId}})
       }
     } catch (err) {
       error(err)
