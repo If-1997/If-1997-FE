@@ -1,0 +1,122 @@
+.settings .settings__list,
+.settings .settings__footer {
+  position: absolute;
+  left: 9%;
+  right: 10%;
+}
+
+.settings .settings__list {
+  inset-block: 21% 20%;
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  gap: 0.24cqw;
+  font-size: 1.62cqw;
+  line-height: 1.2;
+}
+
+.settings .settings__row {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 43% 1fr 4em;
+  gap: 0.4em;
+  align-items: center;
+  padding: 0 0.7em;
+  text-align: left;
+  letter-spacing: 0;
+  cursor: pointer;
+  -webkit-text-stroke: 0.025em;
+}
+
+.settings__row b {
+  color: #a2b7ff;
+  text-align: right;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+button.settings__row b {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button.settings__row b::before,
+button.settings__row b::after {
+  content: '';
+  border: 0.39em solid transparent;
+  border-right: 0.5em solid currentColor;
+  border-left: none;
+}
+
+button.settings__row b::after { rotate: 180deg; }
+
+.settings .settings__row:hover { background: #253357; }
+.settings .settings__row:focus-within {
+  color: #10172f;
+  background: #ffda89;
+  outline: none;
+}
+
+.settings__row:focus-within b { color: inherit; }
+
+.settings__row input {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  height: 1cqw;
+  border: none;
+  outline: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat left center #819fff40;
+  color: #a2b7ff;
+  mask-image: repeating-linear-gradient(to right, black 0 8%, transparent 8% 10%);
+  cursor: pointer;
+}
+
+.settings__row input:focus {
+  background-color: #15204740;
+  color: #10172f;
+}
+
+.settings__row input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1cqw;
+  background: transparent;
+}
+
+.settings__row input::-moz-range-thumb {
+  width: 1px;
+  border: none;
+  background: transparent;
+}
+
+.settings .settings__footer {
+  top: 83%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.2cqw;
+  white-space: pre;
+  color: #a2b7ff;
+  -webkit-text-stroke: 0;
+}
+
+.settings__footer button {
+  padding: 0.26em;
+  color: #ffe6b2;
+  gap: 0.55em;
+}
+
+.settings__footer button:hover,
+.settings__footer button:focus {
+  background: #ffda89;
+  color: #10172f;
+}
+
+.settings__footer kbd {
+  font: inherit;
+  border: 0.08em solid currentColor;
+  padding: 0.14em 0.28em;
+}

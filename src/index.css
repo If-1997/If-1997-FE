@@ -1,3 +1,15 @@
+/* 16×16 픽셀 격자로 만든 메뉴 및 닉네임용 글꼴 */
+@font-face {
+  font-family: 'IF97 Menu';
+  src: url('./assets/fonts/if97-menu.woff') format('woff');
+  font-display: block;
+}
+
+.game-logo {
+  flex: none;
+  vertical-align: -0.08em;
+}
+
 *,
 *::before,
 *::after {
