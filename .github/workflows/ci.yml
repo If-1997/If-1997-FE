@@ -37,7 +37,8 @@ jobs:
       - name: Serve pages over HTTP
         run: |
           docker run -d --name web -p 8080:80 if1997-fe
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:8080/
+          # Docker가 포트를 먼저 열어 Nginx가 준비되기 전에는 연결이 끊길 수 있으므로 모든 오류를 재시도한다.
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8080/
           # 화면 주소로 바로 들어와도 index.html을 준다.
           curl -fsS http://localhost:8080/join/ABC123 | grep -q 'id="root"'
           # 없는 정적 파일은 404여야 한다.
