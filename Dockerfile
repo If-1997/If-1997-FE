@@ -11,5 +11,6 @@ COPY nginx/proxy.conf /etc/nginx/conf.d/00-proxy.conf
 COPY nginx/app.conf nginx/acme.conf /etc/nginx/snippets/
 COPY nginx/http.conf nginx/redirect.conf.template nginx/https.conf.template /etc/nginx/servers/
 COPY --chmod=755 nginx/select-server.sh /docker-entrypoint.d/40-select-server.sh
+COPY --chmod=755 nginx/watch-certificate.sh /usr/local/bin/watch-certificate
 COPY --from=build /workspace/dist /usr/share/nginx/html
 EXPOSE 80 443

@@ -20,5 +20,7 @@ if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
     envsubst '${DOMAIN}' < "$servers/https.conf.template" > "$conf/https.conf"
     echo "select-server: $DOMAIN 을 HTTPS로 엽니다."
 else
-    echo "select-server: $DOMAIN 인증서가 없습니다. 발급한 뒤 컨테이너를 다시 시작하세요."
+    echo "select-server: $DOMAIN 인증서가 없습니다. 발급하면 1분 안에 HTTPS로 엽니다."
 fi
+
+/usr/local/bin/watch-certificate &
