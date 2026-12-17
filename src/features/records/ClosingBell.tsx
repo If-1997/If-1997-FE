@@ -130,7 +130,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     {multi && standings.length > 0 ? <ol className="final-standings" aria-label={english ? 'Final standings' : '최종 순위'}>
       {standings.map(row => <li key={row.seat} data-self={row.seat === board.seat}>
         <span>{english ? '#'+row.rank : row.rank+'위'}</span>
-        <bdi>{row.nickname}</bdi>
+        <bdi title={row.nickname}>{row.nickname}</bdi>
         <span>{outcomeLabel(row.outcome,english)}</span>
         <span>{money(row.asset)}{won}</span>
       </li>)}

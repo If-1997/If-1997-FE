@@ -54,3 +54,9 @@
 .market-review li span:first-child {color:#a9c3ff}
 .market-review li b {color:#ffad9b}
 .market-review li [data-genuine=true] {color:#78ecd5}
+/* 1280×720 기준 무대에서 10위와 하단 조작을 함께 표시한다. */
+.closing-bell:has(.final-standings li:nth-child(5)) {width:870px; padding:16px 32px}
+.closing-bell:has(.final-standings li:nth-child(5)) .closing-total {padding:6px}
+.closing-bell:has(.final-standings li:nth-child(5)) .closing-total strong {font-size:34px}
+.closing-bell:has(.final-standings li:nth-child(5)) nav {padding-top:10px}
+.final-standings:has(li:nth-child(5)) li {padding:3px 8px; grid-template-columns:60px minmax(0,1fr) 165px 200px}

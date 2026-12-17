@@ -34,11 +34,11 @@ export async function gameResults(gameId: string, seat?: number) {
   const {rankings} = result
   const multi = seat !== undefined
   if (result.gameId !== gameId || !Array.isArray(rankings) ||
-      (multi ? rankings.length < 2 || rankings.length > 4 : rankings.length !== 1) ||
+      (multi ? rankings.length < 2 || rankings.length > 10 : rankings.length !== 1) ||
       !rankings.every(row => Number.isSafeInteger(row.asset) && row.asset >= 0 &&
         Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= rankings.length &&
         typeof row.nickname === 'string' && Object.hasOwn(outcomes,row.outcome) &&
-        (!multi || (row.seat !== undefined && Number.isInteger(row.seat) && row.seat >= 0 && row.seat < 4))) ||
+        (!multi || (row.seat !== undefined && Number.isInteger(row.seat) && row.seat >= 0 && row.seat < 10))) ||
       new Set(rankings.map(row=>row.seat)).size !== rankings.length) throw new Error('Invalid game result')
   const player = multi ? rankings.find(row => row.seat === seat) : rankings[0]
   if (!player) throw new Error('Missing player result')
