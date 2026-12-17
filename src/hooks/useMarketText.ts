@@ -5,7 +5,7 @@ const labels: Record<string, string> = {
   '새 소문 도착':'New tip', '액정 대비 전환':'Toggle contrast', '다시 읽기':'Read again', '삐삐 끄기':'Power off',
   '수신된 소문이 없습니다.':'No messages yet.', '아직 발행된 기사가 없습니다.':'No stories yet.',
   '이전 기사':'Previous story', '다음 기사':'Next story', '신문 넘기기':'Turn page',
-  '본문 보기':'Read story', '지면 보기':'Front page', 접기:'Fold', 초:'s', 제:'No. ', 호:'', 긴급속보:'EXTRA',
+  접기:'Fold', 초:'s', 제:'No. ', 호:'', 긴급속보:'EXTRA',
   '휠로 확대·축소, 드래그로 이동':'Scroll to zoom, drag to pan',
   '나가도 게임은 계속됩니다. 함께 하기에서 다시 들어올 수 있어요.':'The game continues. Rejoin from Multiplayer.',
   '게임을 준비하지 못했습니다. 다시 시작해 주세요.':'Could not start the game. Try again.',

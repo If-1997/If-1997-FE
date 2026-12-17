@@ -11,13 +11,14 @@ function FittedText({ children, max, stamp }: { children: string, max: number, s
   const box = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const el = box.current!
+    const text = el.firstElementChild as HTMLElement
     function fit() {
       if (!el.clientWidth) return
       let low = 16, high = max
       while (low < high) {
         const size = Math.ceil((low + high) / 2)
         el.style.fontSize = size + 'px'
-        if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) high = size - 1
+        if (text.offsetHeight > el.clientHeight || text.scrollWidth > el.clientWidth) high = size - 1
         else low = size
       }
       el.style.fontSize = low + 'px'
@@ -32,7 +33,7 @@ function FittedText({ children, max, stamp }: { children: string, max: number, s
     }
   }, [children, max, stamp])
   return <span className="bulletin-copy" ref={box}>
-    {stamp && <span className="news-stamp">{stamp}</span>}{children}
+    <span>{stamp && <span className="news-stamp">{stamp}</span>}{children}</span>
   </span>
 }
 
@@ -45,22 +46,13 @@ type PaperProps = Controls & Pick<Board, 'turn' | 'articles' | 'seconds'>
 export function Newspaper({ turn, articles, seconds, dismiss, sound }: PaperProps) {
   const t = useMarketText()
   const [index, select] = useState(0)
-  const [expanded, expand] = useState(false)
   const page = index < articles.length ? index : 0
   const article = articles[page]
-  const lead = useRef<HTMLButtonElement>(null)
   const headline = article?.headline ?? t('아직 발행된 기사가 없습니다.')
   const breaking = /^\[(긴급|속보)\]\s*/.exec(headline)
   const year = 1996 + turn
-  const detail = expanded ? article?.body : undefined
 
-  useEffect(() => { sound('paper') }, [page, expanded, sound])
-
-  function read(i: number) {
-    select(i)
-    expand(Boolean(articles[i]?.body))
-    lead.current?.focus({preventScroll:true})
-  }
+  useEffect(() => { sound('paper') }, [page, sound])
 
   function flip(step: number) {
     if (articles.length > 1) select((page + step + articles.length) % articles.length)
@@ -73,30 +65,31 @@ export function Newspaper({ turn, articles, seconds, dismiss, sound }: PaperProp
     flip(e.key === 'ArrowRight' ? 1 : -1)
   }}>
     <span className="bulletin-title" id="market-panel-title">{year}{t('년')} {t('올해의 뉴스')}</span>
-    <article className="news-sheet">
+    <article className="news-sheet" tabIndex={-1}>
       <span className="news-date">{year}{t('년')}</span>
       <span className="news-issue">{t('제')}{turn}{t('호')}</span>
       <section className="news-print" aria-live="polite">
-        <span key={page + '-' + expanded} className="news-curl" aria-hidden="true" />
-        <button ref={lead} className="news-lead" disabled={!article?.body}
-          aria-expanded={Boolean(detail)} onClick={() => expand(!expanded)}>
-          <FittedText max={50} stamp={breaking ? t('긴급속보') : undefined}>{headline.slice(breaking?.[0].length ?? 0)}</FittedText>
-        </button>
-        {detail ? <section className="news-body" key={page}><FittedText max={24}>{detail}</FittedText></section>
-          : articles.length > 1 && <section className="news-others">
-            {articles.map((item, i) => i !== page && <button className="news-secondary" key={i} onClick={() => read(i)}>
-              <FittedText max={articles.length > 2 ? 25 : 31}>{item.headline}</FittedText>
-            </button>)}
-          </section>}
+        <span key={page} className="news-curl" aria-hidden="true" />
+        <h2 className="news-lead">
+          <FittedText max={40} stamp={breaking ? t('긴급속보') : undefined}>{headline.slice(breaking?.[0].length ?? 0)}</FittedText>
+        </h2>
+        {article?.body && <section className="news-body">
+          <FittedText max={24}>{article.body}</FittedText>
+        </section>}
+        <section className="news-others">
+          {articles.map((item, i) => i !== page && <button className="news-secondary" key={i}
+            onClick={event => {
+              event.currentTarget.closest('article')?.focus({preventScroll:true})
+              select(i)
+            }}>
+            <FittedText max={24}>{item.headline}</FittedText>
+          </button>)}
+        </section>
       </section>
       {articles.length > 1 && <button className="news-corner" aria-label={t('신문 넘기기')} onClick={() => flip(1)} />}
     </article>
     <nav className="bulletin-actions">
-      <span>{seconds !== null && <span className="news-countdown">{seconds}{t('초')}</span>}
-        {article?.body && <button onClick={() => expand(!expanded)}>
-          {detail ? t('지면 보기') : t('본문 보기')}
-        </button>}
-      </span>
+      {seconds !== null && <span className="news-countdown">{seconds}{t('초')}</span>}
       {articles.length > 1 && <span className="news-pages">
         <button aria-label={t('이전 기사')} onClick={() => flip(-1)}>◀</button>
         {page + 1} / {articles.length}
