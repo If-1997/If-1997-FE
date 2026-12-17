@@ -66,3 +66,13 @@ test('주문마다 고유 ID를 보내고 긴급 매도 시 가격과 수량은 
     ['POST', '/api/games/g/emergency-sell', {clientOrderId:ids[2], companyCode:'TAESAN'}],
   ])
 })
+
+test('모드별 배정과 미참가 상태를 분리하고 구버전 응답도 지원한다', async t => {
+  const single = {roomId:'s',gameId:'sg',mode:'SINGLE'}
+  const multi = {roomId:'m',gameId:'mg',mode:'MULTI'}
+  capture(t, ...[{...multi, single, multi}, {...single, single, multi}, {...multi,single:null,multi}, single].map(v => Response.json(v)))
+  assert.equal((await getIdentity('SINGLE')).gameId, 'sg')
+  assert.equal((await getIdentity('MULTI')).gameId, 'mg')
+  assert.equal((await getIdentity('SINGLE')).roomId, null)
+  assert.deepEqual(await getIdentity('SINGLE'),single)
+})

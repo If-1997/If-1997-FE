@@ -9,7 +9,7 @@ const korean = [
     lines: [
       '외환위기가 닥친 겨울밤, 삐삐가 울린다.',
       '“너라면 지금 무슨 주식을 살래?”',
-      '통장에 남은 돈은 1,000만 원.',
+      '통장에 남은 돈은 5,000만 원.',
       '앞으로 10년, 이 돈을 얼마나 불릴 수 있을까?',
     ],
   },
@@ -17,7 +17,7 @@ const korean = [
     title: '한 턴은 1년',
     steps: ['읽기', '사고팔기', '지켜보기'],
     lines: [
-      '뉴스와 비밀 소문을 확인해요.',
+      '기사 3건과 나만의 소문 1건을 읽어요.',
       '연초 가격으로 주식을 사고팔아요.',
       '52주간의 주가 변화를 지켜봐요.',
       '올해 마지막 주의 종가로 내년 거래를 시작해요.',
@@ -27,9 +27,9 @@ const korean = [
     title: '10년 뒤, 결산의 날',
     lines: [
       '남은 현금과 보유 주식의 가치를 더해요.',
-      '처음 받은 1,000만 원을 지켰다면 생존!',
+      '3,000만 원 이상이면 생존해요.',
+      '1,000만 원부터 겨우 버팀, 그 미만은 파산.',
       '함께 할 땐 최종 자산이 가장 많은 사람이 1위.',
-      '다음 판에는 어떤 업종이 뜰까요?',
     ],
   },
 ]
@@ -40,7 +40,7 @@ const englishPages = [
     lines: [
       'A currency crisis hits. Your pager beeps.',
       '“Which stock would you buy tonight?”',
-      'You have 10 million won in the bank.',
+      'You have 50 million won in the bank.',
       'How much will you have in ten years?',
     ],
   },
@@ -48,7 +48,7 @@ const englishPages = [
     title: 'One turn, one year',
     steps: ['Read', 'Trade', 'Watch'],
     lines: [
-      'Check the news and your private tip.',
+      'Read three articles and one private tip.',
       'Buy or sell at the opening price.',
       'Follow prices for 52 weeks.',
       'The final close sets next year’s price.',
@@ -58,9 +58,9 @@ const englishPages = [
     title: 'Ten years later',
     lines: [
       'Add your cash and the value of your shares.',
-      'Keep at least 10 million won to survive!',
+      'Survive with 30 million won or more.',
+      'Barely survive from 10M. Below 10M, go bust.',
       'In multiplayer, the highest total wins.',
-      'In a new game, other industries may rise.',
     ],
   },
 ]

@@ -55,3 +55,12 @@ test('다른 탭에서 계정이 바뀌면 새 계정의 방을 나가거나 혼
   assert.deepEqual(calls, ['GET /api/me'])
   await assert.rejects(leaveLobby(lobby, 'room'), /IDENTITY_CHANGED/)
 })
+
+test('두 모드에 배정된 상태에서 멀티 대기실을 나가도 싱글은 유지된다', async t => {
+  const single = {mode:'SINGLE', roomId:'solo', gameId:'solo-game'}
+  const calls = scenario(t, {...lobby, single, multi:lobby}, 204, {...free, ...single, single, multi:null})
+  const current = await leaveLobby(lobby, 'room')
+  assert.equal(current.roomId, null)
+  assert.deepEqual(current.single, single)
+  assert.deepEqual(calls, ['GET /api/me','POST /api/rooms/room/leave','GET /api/me'])
+})

@@ -14,7 +14,29 @@ const notes = {
   playback: [784, 659, 523],
   finish: [523, 659, 784, 1047],
 }
-type Cue = keyof typeof notes
+type Cue = keyof typeof notes | 'paper'
+
+// 짧은 두 번의 마찰음으로 종이가 휘었다가 펴지는 소리를 낸다.
+function turnPaper(audio: AudioContext, volume: number) {
+  const source = audio.createBufferSource()
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .26), audio.sampleRate)
+  const samples = buffer.getChannelData(0)
+  let seed = 97
+  for (let i = 0; i < samples.length; i++) {
+    seed = (seed * 16807) % 2147483647
+    samples[i] = seed / 1073741824 - 1
+  }
+  source.buffer = buffer
+  const filter = audio.createBiquadFilter()
+  filter.type = 'bandpass'
+  const now = audio.currentTime
+  filter.frequency.setValueAtTime(3600, now)
+  filter.frequency.exponentialRampToValueAtTime(900, now + .25)
+  const gain = audio.createGain()
+  gain.gain.setValueCurveAtTime([0, .5, .1, 1, .4, .2, 0].map(v => v * volume * .003), now, .255)
+  source.connect(filter).connect(gain).connect(audio.destination)
+  source.start()
+}
 
 export function useMenuSound() {
   const context = useRef<AudioContext | null>(null)
@@ -35,6 +57,7 @@ export function useMenuSound() {
     }
     const audio = context.current ??= new AudioContext()
     if (audio.state === 'suspended') void audio.resume().catch(() => {})
+    if (name === 'paper') return turnPaper(audio, volume)
     const frequencies = notes[name]
     const spacing = frequencies.length > 2 || name === 'pager' ? 0.077 : 0.05
     const start = audio.currentTime

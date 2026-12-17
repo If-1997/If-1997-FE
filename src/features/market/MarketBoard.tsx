@@ -8,6 +8,7 @@ import { useEscape } from '../../hooks/useFullscreen'
 import GameLogo from '../../components/GameLogo'
 import { useMenuSound } from '../../hooks/useMenuSound'
 import CompanyMark from '../../components/CompanyMark'
+import type { ChartRange } from './chartRange'
 import PriceChart from './PriceChart'
 import OrderForm from '../trade/OrderForm'
 import TradingRoom from './TradingRoom'
@@ -17,6 +18,7 @@ import { assetReturn, direction, money } from '../../utils/format'
 import SeoulNight from '../../components/SeoulNight'
 import type { Board, Order } from '../game/types'
 import './MarketBoard.css'
+import { Newspaper, Pager } from './MarketBulletins'
 
 // 배경은 공개된 주차에만 맞춘다. 다음 턴의 매매 시간은 다시 낮이다.
 function marketScene({phase, week}: Pick<Board, 'phase' | 'week'>) {
@@ -27,6 +29,7 @@ function marketScene({phase, week}: Pick<Board, 'phase' | 'week'>) {
 
 type Props = {
   board: Board
+  restoringSolo?: boolean
   scene?: 'river' | 'sunset' | 'rail' | 'night'
   onExit?: () => void
   onTrade: (order: Order) => boolean
@@ -37,7 +40,7 @@ type Props = {
 }
 const paths = {
   list: 'M1 4H4 M6 4H19 M1 10H4 M6 10H19 M1 16H4 M6 16H19',
-  grid: 'M1 4H5V8H1Z M8 4H12V8H8Z M15 4H19V8H15Z M1 12H5V16H1Z M8 12H12V16H8Z M15 12H19V16H15Z',
+  grid: 'M2 2h3v3H2z M9 2h3v3H9z M16 2h3v3h-3z M2 9h3v3H2z M9 9h3v3H9z M16 9h3v3h-3z M2 16h3v3H2z M9 16h3v3H9z M16 16h3v3h-3z',
   news: 'M3 2H15V17H3Z M15 6H18V17H15 M5 5H12 M5 9H8V12H5Z M10 9H13 M10 12H13 M5 15H13',
   pager: 'M2 4H18V17H2Z M5 7H15V11H5Z M5 14H7 M9 14H11 M13 14H15 M14 4V1',
   wallet: 'M2 6H18V17H2Z M2 6L14 2V6 M18 10H12V13H18',
@@ -52,15 +55,22 @@ function Icon({ name }: { name: keyof typeof paths }) {
 const titles = {news:'올해의 뉴스', pager:'삐삐 · 비밀 소문', wallet:'내 자산', buy:'매수', sell:'매도', emergency:'긴급 매도'}
 type Panel = keyof typeof titles
 
-export default function MarketBoard({board, scene = marketScene(board), onTrade, onPlay, onSpeed, onChat, onEmergencySell, onExit}: Props) {
+export default function MarketBoard({board, restoringSolo, scene = marketScene(board), onTrade, onPlay, onSpeed, onChat, onEmergencySell, onExit}: Props) {
   const {stocks, turn, seconds, cash, total, week, phase} = board
   const [index, select] = useState(0)
   const [detail, expand] = useState(false)
   const [candles, setCandles] = useState(false)
-  const [period, setPeriod] = useState(52)
+  const [range, setRange] = useState<ChartRange>({weeks:52})
   const [averages, setAverages] = useState(false)
   const [panel, open] = useState<Panel | null>(null)
-  const [readTurn, markRead] = useState(0)
+  const [pagerRead, setPagerRead] = useState(0)
+  // 명시적으로 이어 할 때는 다시 보여 주고, 같은 탭의 새로고침에서는 닫은 뉴스를 유지한다.
+  const [readTurn, markRead] = useState(() => {
+    if (!restoringSolo || !board.gameId) return 0
+    try {
+      return sessionStorage.getItem('if97-solo-news') === board.gameId + '/' + turn ? turn : 0
+    } catch { return 0 }
+  })
   const sound = useMenuSound()
   const music = useMenuMusic(riverWalk)
   const english = useMenuSettings(state => state.english)
@@ -94,15 +104,26 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
     const id = window.setTimeout(() => setPalette(scene), animate && nightSwitch ? 620 / speed : 0)
     return () => window.clearTimeout(id)
   }, [scene,palette,speed])
-  // 혼자 하기는 사용자가 뉴스 버튼을 눌렀을 때만 연다.
+  // 혼자 하기는 서버가 뉴스 배포 직후 시간제한 없는 거래 단계로 넘어간다.
   const solo = board.seat === undefined
-  const autoNews = !solo && !settingsOpen && phase === 'NEWS' && readTurn !== turn
+  const autoNews = !settingsOpen && readTurn !== turn && (solo ? trading : phase === 'NEWS')
   const ordering = panel === 'buy' || panel === 'sell'
   // 함께 하기에서 매매 시간이 끝나도 다음 턴에 지난 주문 창이 다시 열리지 않게 한다.
   if (ordering && !trading) open(null)
   if (panel === 'emergency' && phase !== 'PLAYBACK') open(null)
+  // 지난 턴에 열어 둔 삐삐가 다음 턴의 소문을 자동으로 노출하지 않게 한다.
+  if (autoNews && (panel === 'pager' || panel === 'news')) open(null)
   const active = autoNews ? 'news' : panel
+  const unread = !!board.rumor && pagerRead !== turn && !active && !settingsOpen && phase !== 'FINISHED'
+  const notified = useRef(0)
   const count = stocks.length
+
+  // 신문을 읽는 동안에는 알림음을 겹쳐 재생하지 않는다.
+  useEffect(() => {
+    if (!unread || notified.current === turn) return
+    notified.current = turn
+    sound('pager')
+  }, [unread, turn, sound])
 
   useEffect(() => {
     const dialog = modal.current!
@@ -123,9 +144,31 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
   }, [board.orderResult, sound])
 
   function dismiss() {
-    if (autoNews) markRead(turn)
+    const prop = modal.current?.querySelector<HTMLElement>('.news-sheet, .pager-case')
+    if (prop && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (prop.dataset.closing) return
+      prop.dataset.closing = 'true'
+      const paper = active === 'news'
+      const exit = prop.animate([
+        { transform: getComputedStyle(prop).transform, opacity: 1 },
+        { transform: paper ? 'perspective(900px) rotateX(68deg) translateY(90px)' : 'translateY(90px)', opacity: 0 },
+      ], { duration: 145, easing: 'ease-in', fill: 'forwards' })
+      // 서버가 그 사이에 턴을 바꿨다면 새 팝업을 닫지 않는다.
+      exit.onfinish = () => { if (prop.isConnected) closePanel() }
+    } else closePanel()
+  }
+
+  function closePanel() {
+    if (active === 'pager' && board.rumor) setPagerRead(turn)
+    if (autoNews) {
+      markRead(turn)
+      if (solo && board.gameId) {
+        try { sessionStorage.setItem('if97-solo-news', board.gameId + '/' + turn) }
+        catch { /* 저장소가 차단돼도 현재 화면에서는 중복 표시하지 않는다. */ }
+      }
+    }
     open(null)
-    sound('close')
+    sound(active === 'news' ? 'paper' : 'close')
   }
 
   // 차트 내부, 다른 버튼, 열린 대화상자는 각자의 동작만 처리한다.
@@ -169,6 +212,11 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
     return () => window.removeEventListener('keydown', key)
   }, [active, count, detail, grid, index, sound])
 
+  function selectRange(weeks: ChartRange['weeks']) {
+    sound()
+    setRange({weeks})
+    if (weeks === 'all' || weeks > 52) setCandles(false)
+  }
   function change(delta: number) {
     sound()
     select(i => (i + delta + count) % count)
@@ -180,7 +228,7 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
     expand(true)
   }
   function showPanel(name: Panel) {
-    sound(name === 'pager' ? 'pager' : 'confirm')
+    if (name !== 'news') sound(name === 'pager' ? 'pager' : 'confirm')
     open(name)
   }
   function trades(i: number) {
@@ -251,7 +299,7 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
         </button>
       </header>
       {board.speedError && !active && <small className="speed-error" role="alert">{t(board.speedError)}</small>}
-      {!detail ? <div ref={overview} className={grid ? 'market-tiles' : 'market-list'} data-trading={trading}>
+      {!detail ? <div ref={overview} className={grid ? 'market-tiles' : 'market-list'} data-trading={trading} data-dense={count > 6}>
         {!grid && <div className="market-item market-columns">
           <div className="market-row">
             <span>{t('종목명')}</span><span>{phase === 'PLAYBACK' ? t('현재가') : t('거래가')}</span>
@@ -289,20 +337,24 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
           <span>{t(stock.sector)}&emsp; {t('부채')} {t(stock.debt)}&emsp; {t('수출')} {t(stock.exports)}&emsp; <span className="market-held">{t('보유')} {money(stock.held)}{shares}</span></span>
           <div>
             <button className="market-average" aria-pressed={averages} onClick={() => { sound(); setAverages(!averages) }}>{t('이동평균')}</button>
-            {[13,26,52].map(n => <button key={n} aria-pressed={period===n} onClick={() => { sound(); setPeriod(n) }}>{n}{t('주')}</button>)}
+            {([13,26,52,156,260,'all'] as const).map(weeks => <button key={weeks}
+              aria-pressed={range.start === undefined && range.weeks === weeks} onClick={() => selectRange(weeks)}>
+              {weeks === 'all' ? english ? 'All' : '전체' : weeks < 52 ? weeks + t('주') : weeks / 52 + (english ? 'y' : '년')}
+            </button>)}
           </div>
         </div>
         {stock.bars.length === 0 ? <div className="market-empty">
           <span>{t('시작가')} {money(stock.price)}{t('원')}</span>
           {t('거래 종료 후 주봉이 한 주씩 공개됩니다.')}
-        </div> : <PriceChart key={stock.name+period} bars={stock.bars} period={period} candles={candles} averages={averages} />}
+        </div> : <PriceChart key={stock.name} bars={stock.bars} range={range} onRange={setRange} candles={candles} averages={averages} />}
       </section>}
       {board.table && board.seat !== undefined && onChat && phase !== 'FINISHED' &&
         <TradingRoom table={board.table} seat={board.seat} phase={phase} send={onChat} />}
       <footer>
         <div>
           <button onClick={() => showPanel('news')}><Icon name="news" />{t('뉴스')}</button>
-          <button onClick={() => showPanel('pager')}><Icon name="pager" />{t('삐삐')}</button>
+          <button onClick={() => showPanel('pager')} className={unread ? 'pager-unread' : undefined}
+            aria-description={unread ? t('새 소문 도착') : undefined}><Icon name="pager" />{t('삐삐')}</button>
           <button onClick={() => showPanel('wallet')}><Icon name="wallet" />{t('내 자산')}</button>
           {board.table && phase === 'PLAYBACK' && board.emergencySellsLeft !== undefined && onEmergencySell &&
             <button className="emergency-open" disabled={!week || !board.emergencySellsLeft || board.syncing || !stocks.some(s=>s.held)}
@@ -311,7 +363,7 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
         {!detail && <div className="market-views" role="group" aria-label={t('종목 보기')}>
           {[false,true].map(tiles => <button key={String(tiles)} aria-pressed={grid===tiles}
             onClick={() => { sound('confirm'); useMenuSettings.setState({chartGrid:tiles}) }}>
-            <Icon name={tiles ? 'grid' : 'list'} />{t(tiles ? '6분할' : '목록')}
+            <Icon name={tiles ? 'grid' : 'list'} />{tiles ? count + t('분할') : t('목록')}
           </button>)}
         </div>}
         <div>
@@ -325,19 +377,19 @@ export default function MarketBoard({board, scene = marketScene(board), onTrade,
           : <span>{phase === 'FINISHED' ? t('거래 마감') : t('지켜보기')+' '+week+' / 52'+t('주')}</span>}
       </footer>
       <dialog ref={modal} closedby="any" aria-labelledby="market-panel-title"
+        className={active === 'news' || active === 'pager' ? 'market-bulletin' : undefined}
         onCancel={e => { e.preventDefault(); dismiss() }}>
-        {active && <>
+        {active === 'news' ? <Newspaper key={turn} turn={turn} articles={board.articles}
+          seconds={autoNews && !solo ? seconds : null} dismiss={dismiss} sound={sound} />
+        : active === 'pager' ? <Pager key={turn} rumor={board.rumor} dismiss={dismiss} sound={sound} />
+        : active && <>
           <div>
             <b id="market-panel-title" className="market-company">
-              {active === 'news' && (1996+turn)+t('년')+' '}
               {ordering && trading && <><CompanyMark name={stock.name} />{stock.name} </>}
               <span className={active === 'buy' ? 'gain' : active === 'sell' ? 'loss' : ''}>{t(titles[active])}</span>
             </b>
-            {autoNews && <span>{seconds}{english ? 's' : '초'}</span>}
             <button data-dismiss onClick={dismiss}>Esc&emsp;{t('닫기')}</button>
           </div>
-          {active === 'news' && board.headlines.map((item, i) => <p key={item}>0{i+1}&emsp;{item}</p>)}
-          {active === 'pager' && <p>{board.rumor}</p>}
           {active === 'emergency' && onEmergencySell && <EmergencySale board={board} sell={onEmergencySell} />}
           {active === 'wallet' && <>
             <div>{t('총자산')}<span className="market-total">{money(total)}{t('원')}</span></div>

@@ -32,7 +32,10 @@ export type Table = {
   reconnecting?: boolean
 }
 
+export type NewsArticle = { headline: string, body?: string }
+
 export type Board = {
+  gameId?: string
   syncing?: boolean
   stocks: Stock[]
   turn: number
@@ -49,7 +52,7 @@ export type Board = {
   total: number
   cash: number
   valuation: number
-  headlines: string[]
+  articles: NewsArticle[]
   rumor: string
   message: string
   finishedGame?: { gameId: string, asset?: number, rank?: number }

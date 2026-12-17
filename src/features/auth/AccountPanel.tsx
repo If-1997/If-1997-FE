@@ -46,7 +46,7 @@ export default function AccountPanel({ access, user, code, provider, error, onBa
   const [busy, setBusy] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const signupForm = useRef<HTMLFormElement>(null)
-  const [confirm, setConfirm] = useState<{gameId: string, action: () => void} | null>(null)
+  const [confirm, setConfirm] = useState<{games: string, action: () => void} | null>(null)
   const signup = access === 'signup' && provider
   const logout = access === 'logout'
   const guestAllowed = access === 'solo' || access === 'join'
@@ -66,8 +66,9 @@ export default function AccountPanel({ access, user, code, provider, error, onBa
         throw err
       })
       if (!panel.current) return
-      if (current?.type === 'GUEST' && current.gameId && current.gameId !== confirm?.gameId) {
-        setConfirm({gameId: current.gameId, action})
+      const games = [current?.single?.gameId, current?.multi?.gameId].filter(Boolean).join(',') || current?.gameId
+      if (current?.type === 'GUEST' && games && games !== confirm?.games) {
+        setConfirm({games, action})
         setBusy(false)
         return
       }
@@ -110,8 +111,8 @@ export default function AccountPanel({ access, user, code, provider, error, onBa
       <div className="access-body">
         {confirm ? <div className="guest-switch" role="alertdialog" aria-labelledby="switch-title" aria-describedby="switch-info">
           <strong id="switch-title">{en ? 'Leave your guest game?' : '진행 중인 손님 게임이 있어요.'}</strong>
-          <p id="switch-info">{en ? 'If you continue, you cannot return to this game. Guest records will not transfer.'
-            : '계속하면 이 판에 다시 들어갈 수 없어요. 손님 기록도 회원 계정으로 옮겨지지 않아요.'}</p>
+          <p id="switch-info">{en ? 'If you continue, you lose access to all active guest games. Guest records will not transfer.'
+            : '계속하면 진행 중인 모든 손님 게임에 다시 들어갈 수 없어요. 손님 기록도 이전되지 않아요.'}</p>
           <button className="access-option" autoFocus disabled={busy} onClick={() => setConfirm(null)}>{en ? 'Cancel' : '취소'}</button>
           <button className="access-option" disabled={busy} onClick={() => void checkGuest(confirm.action)}>
             {signup ? (en ? 'Continue signup' : '가입 계속하기') : (en ? 'Continue sign-in' : '로그인 계속하기')}

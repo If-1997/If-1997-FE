@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Bar } from '../game/types'
 import { useMarketText } from '../../hooks/useMarketText'
+import { panRange, visibleRange, zoomRange, type ChartRange } from './chartRange'
 import { money } from '../../utils/format'
 
-type Props = { bars: Bar[], candles: boolean, mini?: 'row' | 'tile', period?: number, averages?: boolean }
+type Props = { bars: Bar[], candles: boolean, mini?: 'row' | 'tile', range?: ChartRange, onRange?: (range:ChartRange) => void, averages?: boolean }
 
-export default function PriceChart({ bars: history, candles, mini, period = 52, averages = false }: Props) {
+export default function PriceChart({ bars: history, candles, mini, range = {weeks:52}, onRange, averages = false }: Props) {
   const t = useMarketText()
   const [cursor, setCursor] = useState<number | null>(null)
-  const bars = history.slice(-period)
+  const drag = useRef<{x:number, start:number, count:number} | null>(null)
+  const {start, count} = visibleRange(history.length, range)
+  const bars = history.slice(start, start + count)
   if (!bars.length) return <span className="market-empty">{t('첫 주봉 대기 중')}</span>
 
   const w = mini === 'tile' ? 276 : mini ? 188 : 820
@@ -20,7 +23,7 @@ export default function PriceChart({ bars: history, candles, mini, period = 52, 
   // 공개된 종가만 사용한다. 축소해도 구간 시작 직전의 주봉을 포함한다.
   const lines = averages ? [5,20].map(n => ({
     n, values: bars.map((_, i) => {
-      const end = history.length - bars.length + i + 1
+      const end = start + i + 1
       if (end < n) return null
       return Math.round(history.slice(end-n,end).reduce((sum,b) => sum + b.close,0) / n)
     }),
@@ -39,6 +42,8 @@ export default function PriceChart({ bars: history, candles, mini, period = 52, 
   const index = Math.min(cursor ?? bars.length - 1, bars.length - 1)
   const current = bars[index]
   const body = Math.min(step * 0.65, mini ? 4 : 22)
+  const years = bars.flatMap((bar, i) => i === 0 || bar.turn !== bars[i-1].turn ? [i] : [])
+  const longRange = bars.length > 52
   const extremes = [
     { value: high, i: bars.findIndex(b => (candles ? b.high : b.close) === high), top: true },
     { value: low, i: bars.findIndex(b => (candles ? b.low : b.close) === low), top: false },
@@ -53,7 +58,13 @@ export default function PriceChart({ bars: history, candles, mini, period = 52, 
         <span>{t('종')} {money(current.close)}</span>
       </div>}
       <svg viewBox={mini ? '0 0 ' + w + ' ' + h : '-8 -5 936 210'} aria-label={candles ? t('주봉 차트') : t('주간 종가 차트')}
-        role="img" onPointerLeave={() => setCursor(null)}>
+        role="img">
+        {!mini && years.slice(1).map(i => <path key={i} className="market-year"
+          d={'M'+step*i+' 0v'+h} />)}
+        {!mini && longRange && years.map((i,k) => {
+          const width = ((years[k+1] ?? count)-i) * step
+          return width >= 48 && <text key={i} x={step*i+width/2} y={h+23} textAnchor="middle">{1996+bars[i].turn}</text>
+        })}
         {!mini && [0, 1, 2, 3, 4].map(k => {
           const pos = Math.round(k * (bars.length - 1) / 4)
           const price = Math.round(max - (max-min) * k / 4)
@@ -61,8 +72,8 @@ export default function PriceChart({ bars: history, candles, mini, period = 52, 
             <path className="market-grid" d={`M0 ${k * h / 4}h${w} M${x(pos)} 0v${h}`} />
             {Math.abs(y(price)-y(last.close)) > 23 &&
               <text x={w+52} y={k*h/4+6} textAnchor="middle">{money(price)}</text>}
-            {bars.length >= 5 && <text x={x(pos)} y={h + 23} textAnchor={k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}>
-              {bars[pos].week}{t('주')}
+            {!longRange && bars.length >= 5 && <text x={x(pos)} y={h + 23} textAnchor={k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}>
+              {years.length > 1 && (1996 + bars[pos].turn) + ' · '}{bars[pos].week}{t('주')}
             </text>}
           </g>
         })}
@@ -92,8 +103,31 @@ export default function PriceChart({ bars: history, candles, mini, period = 52, 
             <path d={`M${x(index)} 0V${h} M0 ${y(current.close)}H${w}`} stroke="currentColor" strokeDasharray="5 4" />
             <circle cx={x(index)} cy={y(current.close)} r="4" fill="currentColor" />
           </>}
-          {bars.map((_, i) => <rect key={i} x={i*step} y="0" width={step} height={h} fill="transparent"
-            onPointerEnter={() => setCursor(i)} />)}
+          <rect width={w} height={h} fill="transparent" className="market-plot"
+            onWheel={e => {
+              if (e.ctrlKey || e.metaKey || !e.deltaY) return
+              const box = e.currentTarget.getBoundingClientRect()
+              onRange?.(zoomRange(history.length, range, (e.clientX-box.left)/box.width, e.deltaY < 0))
+              setCursor(null)
+            }}
+            onPointerDown={e => {
+              if (e.button !== 0 || count === history.length) return
+              e.currentTarget.setPointerCapture(e.pointerId)
+              drag.current = {x:e.clientX, start, count}
+            }}
+            onPointerMove={e => {
+              const box = e.currentTarget.getBoundingClientRect()
+              const from = drag.current
+              if (from) {
+                const delta = (from.x - e.clientX) * from.count / box.width
+                onRange?.(panRange(history.length, from.count, from.start + delta))
+              }
+              setCursor(Math.max(0, Math.floor((e.clientX - box.left) * count / box.width)))
+            }}
+            onLostPointerCapture={() => { drag.current = null; setCursor(null) }}
+            onPointerLeave={() => setCursor(null)}>
+            <title>{t('휠로 확대·축소, 드래그로 이동')}</title>
+          </rect>
         </>}
       </svg>
       {averages && <div className="market-average-lines">

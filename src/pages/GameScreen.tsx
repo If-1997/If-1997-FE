@@ -1,8 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { preload } from 'react-dom'
+import newspaper from '../assets/images/market-news.webp'
+import pager from '../assets/images/market-pager.webp'
 import type { Identity } from '../features/auth/authApi'
 import type { Board } from '../features/game/types'
 import ClosingBell from '../features/records/ClosingBell'
 import './MainMenu.css'
+import SoloLoading from '../features/game/SoloLoading'
 import MarketBoard from '../features/market/MarketBoard'
 import { gameSession } from '../features/game/gameSession'
 import { useMenuSound } from '../hooks/useMenuSound'
@@ -24,9 +28,12 @@ export function GameStatus({message,onBack}:{message:string,onBack:()=>void}) {
   </>
 }
 
-export default function GameScreen({user,seat,scale,onBack:back,onReplay,onConflict}: {
-  user: Identity, seat?:number, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
+export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:back,onReplay,onConflict}: {
+  user: Identity, seat?:number, intro?:boolean, restoringSolo?:boolean, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
 }) {
+  // 서버 상태를 기다리는 동안 첫 뉴스와 삐삐의 배경을 준비한다.
+  preload(newspaper, { as: 'image' })
+  preload(pager, { as: 'image' })
   const conflict = useEffectEvent(() => onConflict?.())
   const sound = useMenuSound()
   const t = useMarketText()
@@ -53,9 +60,11 @@ export default function GameScreen({user,seat,scale,onBack:back,onReplay,onConfl
     }
   }, [user, seat])
 
+  // 게임 세션과 구독은 연출 중에도 유지한다. 늦게 입장하면 서버의 남은 뉴스 시간을 우선한다.
+  const opening = intro && !error && (!board || (board.turn === 1 && board.phase === 'NEWS' && (board.seconds ?? 0) > 9))
   return <div ref={container} className="solo-loading solo-market" style={{width:scale+'vw',height:scale+'dvh'}}>
-    {board && !error ? <>
-      <MarketBoard board={board} onChat={text => session.current?.chat(text) ?? false}
+    {opening ? <SoloLoading nickname={user.nickname} multiplayer /> : board && !error ? <>
+      <MarketBoard board={board} restoringSolo={restoringSolo} onChat={text => session.current?.chat(text) ?? false}
         onEmergencySell={index => session.current!.emergencySell(index)}
         onSpeed={speed => session.current?.changeSpeed(speed)} onPlay={() => session.current?.play()}
         onTrade={order => session.current?.trade(order) ?? false}
