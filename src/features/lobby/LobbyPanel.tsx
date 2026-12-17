@@ -6,7 +6,10 @@ import type { ChatLine } from '../game/types'
 import MenuHeader from '../../components/MenuHeader'
 import { RequestError } from '../../api/client'
 import type { Identity } from '../auth/authApi'
-import { createRoom, getRoom, joinRoom, leaveLobby, mySeat, previewRoom, startGame, type Lobby, type Preview } from './roomApi'
+import {
+  canStart, capacities, createRoom, getRoom, joinRoom, leaveLobby, lobbySeats, mySeat, previewRoom,
+  setCapacity, setLobbyReady, startGame, type Lobby, type Preview,
+} from './roomApi'
 import { roomEvents } from '../../api/websocket'
 import { useMenuSettings } from '../../hooks/useMenuSettings'
 
@@ -21,7 +24,9 @@ type Props = {
 const errors: Record<string,[string,string]> = {
   LEAVE_FAILED:['퇴장 실패 · 다시 눌러 주세요.', 'Could not leave. Retry.'],
   GAME_START_FAILED:['시작 실패 · 다시 눌러 주세요.', 'Start failed. Retry.'],
-  NOT_HOST:['방장만 시작할 수 있어요.', 'Only the host can start.'],
+  NOT_HOST:['방장만 할 수 있어요.', 'Host only.'],
+  INVALID_CAPACITY:['현재 인원 이상의 정원을 선택해 주세요.', 'Check the room capacity.'],
+  PLAYERS_NOT_READY:['모두 접속하고 준비해 주세요.', 'Everyone must be online and ready.'],
   NOT_IN_ROOM:['이미 나간 방입니다.', 'You left the room.'],
   INVALID_REQUEST:['초대 코드 6자리를 확인해 주세요.', 'Check the six-character code.'],
   ALREADY_IN_ROOM:['참여 중인 방이 있습니다.', 'Already in a room.'],
@@ -37,9 +42,12 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   const en = useMenuSettings(s => s.english)
   const navigate = useNavigate()
   const [input, setInput] = useState(invite)
+  const [capacity, chooseCapacity] = useState<number>()
+  const refresh = useRef<() => Promise<void>>(undefined)
   const [created, setCreated] = useState('')
   const [room, setRoom] = useState<Lobby & {seat:number}>()
   const [problem, setProblem] = useState('')
+  const [synced, setSynced] = useState(false)
   const [busy, setBusy] = useState(false)
   const [copied, copy] = useState(false)
   const [preview, setPreview] = useState<{code:string, data?:Preview, problem?:string}>()
@@ -50,6 +58,8 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   const leaving = useRef(false)
   const seatRequest = useRef<{roomId:string, result:Promise<number>} | null>(null)
   const roomId = created || (user?.mode === 'MULTI' ? user.roomId : null)
+  const me = room?.participants.find(p => p.seat === room.seat)
+  const host = room && room.hostSeat === room.seat
   const resumingGame = !created && !!user?.gameId
   const code = input.trim().toUpperCase()
   function error(err:unknown) {
@@ -75,11 +85,12 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   useEffect(() => {
     if (!roomId) return
     let active = true
+    let connected = false
     let latest = 0
     let seat: number | undefined
     let reconnectTimer = 0
     const load = async () => {
-      if (leaving.current) return
+      if (!connected || leaving.current) return
       const request = ++latest
       const data = await getRoom(roomId)
       if (!active || leaving.current || request !== latest) return
@@ -99,8 +110,10 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       }
       if (!active || leaving.current || request !== latest) return
       setRoom({...data,seat})
+      setSynced(true)
       setProblem('')
     }
+    refresh.current = load
     function reload() {
       void load().catch(err => { if (active && !leaving.current) error(err) })
     }
@@ -113,19 +126,27 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
         if (line.seat === seat) setChatError(undefined)
       } else if (event.type === 'ERROR') setChatError((event.payload as {code:string}).code)
       else if (event.type === 'ROOM_CLOSED') setProblem('ROOM_NOT_FOUND')
-      else if (['PLAYER_JOINED','PLAYER_LEFT','HOST_CHANGED','PLAYER_CONNECTION'].includes(event.type)) reload()
+      else if (['PLAYER_JOINED','PLAYER_LEFT','HOST_CHANGED','PLAYER_CONNECTION','LOBBY_CHANGED'].includes(event.type)) reload()
     }, err => {
       if (!active) return
+      connected = false
+      latest++
+      setSynced(false)
       error(err)
       if (!(err instanceof RequestError)) reconnectTimer = window.setTimeout(() => reconnect(n => n+1),2000)
     })
     channel.current = stream
-    void stream.ready.then(() => { if (active) reload() }).catch(() => {})
+    void stream.ready.then(() => {
+      if (!active) return
+      connected = true
+      reload()
+    }).catch(() => {})
     window.addEventListener('focus',reload)
     return () => {
       active = false
       window.clearTimeout(reconnectTimer)
       window.removeEventListener('focus',reload)
+      refresh.current = undefined
       channel.current = null
       stream.close()
     }
@@ -154,6 +175,24 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   }
   useImperativeHandle(ref, () => ({back}))
 
+  async function updateLobby(nextCapacity?:number) {
+    if (!synced || busy || leaving.current || !roomId || !me) return
+    setBusy(true)
+    setProblem('')
+    try {
+      if (nextCapacity !== undefined) await setCapacity(roomId, nextCapacity)
+      else if (me.readyRequestId) await setLobbyReady(roomId, me.readyRequestId, !me.ready)
+      await refresh.current?.()
+    } catch (err) {
+      await refresh.current?.().catch(() => {})
+      if (err instanceof RequestError && err.message === 'INVALID_REQUEST' && nextCapacity !== undefined) {
+        setProblem('INVALID_CAPACITY')
+      } else error(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function action(kind:'create'|'join'|'start') {
     if (busy || leaving.current) return
     if (kind === 'create' && user?.type !== 'USER') return onAccess('host','')
@@ -165,15 +204,21 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     setProblem('')
     try {
       if (kind === 'create' || kind === 'join') {
-        const result = kind === 'create' ? await createRoom('MULTI') : await joinRoom(code)
+        let result
+        if (kind === 'create') {
+          if (!capacity) return
+          result = await createRoom('MULTI', capacity)
+        } else result = await joinRoom(code)
         setCreated(result.roomId)
         navigate('/enter?multi=1',{replace:true})
       } else {
         if (!roomId) return setProblem('NOT_IN_ROOM')
+        if (!synced || !room || !canStart(room,room.seat)) return
         await startGame(roomId)
         navigate('/multi',{replace:true, state:{startedRoom:roomId}})
       }
     } catch (err) {
+      if (kind === 'start') await refresh.current?.().catch(() => {})
       error(err)
     } finally {
       setBusy(false)
@@ -190,7 +235,8 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
 
   return <div className="title-screen__display">
     <section className="main-menu access" aria-labelledby="menu-heading" onKeyDown={event => {
-      if (!(event.target instanceof HTMLInputElement && roomId)) moveSelection(event)
+      if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && roomId)) return
+      moveSelection(event)
     }}>
       <MenuHeader>{roomId ? en ? 'Lobby' : '대기실' : en ? 'Multiplayer' : '함께 하기'}</MenuHeader>
       <div className={roomId && room ? "lobby-body" : "access-body"}>
@@ -200,32 +246,58 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
               <button title={en ? 'Copy code' : '초대 코드 복사'} onClick={() => copyInvite(room.inviteCode)}>
                 <span>{en ? 'Code' : '초대 코드'}</span> {room.inviteCode}
               </button>
+              <label className="lobby-size">
+                {en ? 'Players' : '인원'} {room.participants.length} /
+                {host ? <select aria-label={en ? 'Room capacity' : '방 정원'} value={room.maxPlayers} disabled={!synced || busy}
+                  onChange={e => void updateLobby(Number(e.target.value))}>
+                  {capacities.map(n => <option key={n} value={n} disabled={n < room.participants.length}>{n}</option>)}
+                </select> : room.maxPlayers}
+              </label>
               <button onClick={() => copyInvite(location.origin+'/join/'+room.inviteCode)}>
                 {copied ? en ? 'Copied' : '복사 완료' : en ? 'Copy link' : '초대 링크 복사'}
               </button>
             </div>
             <div className="lobby-columns">
-              <ol aria-label={en ? 'Players' : '참가자'}>
-                {[0,1,2,3].map(number => {
+              <ol data-dense={room.maxPlayers > 7} aria-label={en ? 'Players' : '참가자'}>
+                {lobbySeats(room).map(number => {
                   const p = room.participants.find(player => player.seat === number)
+                  const suffix = p?.nickname.match(/#(?:[2-9]|10)$/)?.[0]
                   return <li key={number} data-self={number === room.seat} data-open={!p}>
                     <span>{number+1}P</span>
-                    <bdi title={p?.nickname}>{p?.guest && <small>{en ? 'Guest ' : '손님 '}</small>}{p?.nickname ?? (en ? 'Empty' : '빈자리')}</bdi>
-                    <small>{p && (!p.connected ? en ? 'Away' : '끊김' : p.seat === room.hostSeat
-                      ? en ? 'Host' : '방장' : p.seat === room.seat ? en ? 'Me' : '나' : en ? 'In' : '접속')}</small>
+                    <bdi title={p?.nickname}>
+                      {p && (p.seat === room.hostSeat ? <small>{en ? 'Host ' : '방장 '}</small>
+                        : p.guest && <small>{en ? 'Guest ' : '손님 '}</small>)}
+                      <span>{suffix ? p?.nickname.slice(0,-suffix.length) : p?.nickname ?? (en ? 'Empty' : '빈자리')}</span>{suffix}
+                    </bdi>
+                    <small data-ready={p?.ready && p.connected}>{p && (!p.connected ? en ? 'Away' : '끊김'
+                      : p.ready ? en ? 'Ready' : '준비 완료' : en ? 'Waiting' : '대기 중')}</small>
                   </li>
                 })}
               </ol>
               <RoomChat messages={messages} seat={room.seat} error={chatError} send={text => !!channel.current?.chat(text)} />
             </div>
-            {room.hostSeat === room.seat ? <button className="lobby-start" disabled={busy || room.participants.length < 2}
-              onClick={() => action('start')}>{room.participants.length < 2 ? en ? 'Waiting for players' : '참가자 대기 중' :
-                en ? 'Start game' : '게임 시작'} ({room.participants.length}/4)</button>
-              : <p>{en ? 'Waiting for the host...' : '방장이 게임을 시작할 때까지 기다려 주세요.'}</p>}
+            <div className="lobby-actions">
+              <span aria-live="polite">{en ? 'Ready' : '준비'} {room.participants.filter(p => p.ready && p.connected).length}/{room.participants.length}</span>
+              <button disabled={!synced || busy || !me?.connected || !me.readyRequestId} aria-pressed={!!me?.ready} onClick={() => updateLobby()}>
+                {me?.ready ? en ? 'Cancel ready' : '준비 취소' : en ? 'Ready' : '준비 완료'}
+              </button>
+              {host ? <button className="lobby-start" disabled={!synced || busy || !canStart(room,room.seat)}
+                onClick={() => action('start')}>{room.participants.length < 2 ? en ? 'Waiting for players' : '참가자 대기 중'
+                  : en ? 'Start game' : '게임 시작'}</button>
+                : <span>{en ? 'Host starts the game' : '방장이 시작합니다'}</span>}
+            </div>
           </> : user?.mode === 'SINGLE' ? <p>{en ? 'Finish your solo game first.' : '진행 중인 혼자 하기 게임을 먼저 끝내 주세요.'}</p> : <>
-            <button className="access-option" disabled={busy} onClick={() => action('create')}>
-              {en ? 'Create room' : '방 만들기'} {user?.type !== 'USER' && (en ? '· Members only' : '· 회원 전용')}
-            </button>
+            <div className="lobby-create">
+              <label className="lobby-size">{en ? 'Capacity' : '방 정원'}
+                <select value={capacity ?? ''} disabled={busy} onChange={e => chooseCapacity(Number(e.target.value))}>
+                  <option value="" disabled>{en ? 'Select' : '인원 선택'}</option>
+                  {capacities.map(n => <option key={n} value={n}>{n}{en ? '' : '명'}</option>)}
+                </select>
+              </label>
+              <button className="access-option" disabled={busy || !capacity} onClick={() => action('create')}>
+                {en ? 'Create room' : '방 만들기'} {user?.type !== 'USER' && (en ? '· Members only' : '· 회원 전용')}
+              </button>
+            </div>
             <form onSubmit={event => { event.preventDefault(); void action('join') }}>
               <label>{en ? 'Invite code' : '초대 코드'} <small>{en ? 'Guests welcome' : '손님도 참가 가능'}</small>
                 <input autoFocus maxLength={6} autoComplete="off" spellCheck={false} value={input}

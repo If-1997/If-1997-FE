@@ -4,12 +4,38 @@ import type { Participant } from '../game/types.ts'
 
 export type Lobby = {
   inviteCode: string, status: 'LOBBY' | 'PLAYING' | 'FINISHED', hostSeat: number,
-  participants: Participant[]
+  maxPlayers: number, participants: (Participant & {ready:boolean, readyRequestId:string|null})[]
 }
 export type Preview = Pick<Lobby,'status'> & {hostNickname:string, playerCount:number, maxPlayers:number}
 
-export function createRoom(mode: NonNullable<Identity['mode']>) {
-  return api<{roomId: string}>('rooms', {mode})
+export const capacities = [2,3,4,5,6,7,8,9,10]
+
+export function createRoom(...args: ['SINGLE'] | ['MULTI', number]) {
+  const [mode,maxPlayers] = args
+  if (mode === 'MULTI' && !capacities.includes(maxPlayers)) throw new RequestError('INVALID_CAPACITY')
+  return api<{roomId: string}>('rooms', {mode, maxPlayers})
+}
+
+export function setCapacity(roomId:string, maxPlayers:number) {
+  return api<void>('rooms/' + roomId + '/capacity', {maxPlayers})
+}
+
+export function setLobbyReady(roomId:string, requestId:string, ready:boolean) {
+  return api<void>('rooms/' + roomId + '/ready', {requestId, ready})
+}
+
+export function canStart(room:Lobby, seat:number) {
+  return room.status === 'LOBBY' && room.hostSeat === seat && room.participants.length >= 2 &&
+    room.participants.every(player => player.connected && player.ready)
+}
+
+// 정원 축소 시 기존 좌석 번호를 유지하고, 남은 자리만 낮은 번호부터 채운다.
+export function lobbySeats({participants,maxPlayers}:Lobby) {
+  const seats = participants.map(p => p.seat)
+  for (let n = 0; seats.length < maxPlayers; n++) {
+    if (!seats.includes(n)) seats.push(n)
+  }
+  return seats.sort((a,b) => a-b)
 }
 
 export function previewRoom(code: string) {

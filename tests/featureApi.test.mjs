@@ -35,7 +35,7 @@ test('두 모드의 방 생성과 초대 코드 참가, 기존 좌석 확인, �
   const calls = capture(t, Response.json({roomId:'s'}), Response.json({roomId:'r'}),
     Response.json({status:'LOBBY'}), Response.json(joined), Response.json(joined), Response.json({gameId:'g'}))
   await createRoom('SINGLE')
-  await createRoom('MULTI')
+  await createRoom('MULTI', 5)
   await previewRoom('ABC234')
   assert.deepEqual(await joinRoom('ABC234'), joined)
   assert.equal(await mySeat({inviteCode:'ABC234'}), 0)
@@ -43,7 +43,7 @@ test('두 모드의 방 생성과 초대 코드 참가, 기존 좌석 확인, �
   await abandonRoom('s')
   assert.deepEqual(calls.map(({method, url, body}) => [method, url, body]), [
     ['POST', '/api/rooms', {mode:'SINGLE'}],
-    ['POST', '/api/rooms', {mode:'MULTI'}],
+    ['POST', '/api/rooms', {mode:'MULTI',maxPlayers:5}],
     ['GET', '/api/rooms/by-code/ABC234', undefined],
     ['POST', '/api/rooms/by-code/ABC234/join', {}],
     ['POST', '/api/rooms/by-code/ABC234/join', {}],
