@@ -1,0 +1,187 @@
+.market dialog.market-bulletin {
+  width: max-content;
+  max-height: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  overflow: visible;
+  color: #fff0c2;
+  image-rendering: auto;
+}
+.market dialog.market-bulletin::backdrop {background: #06112edb}
+.bulletin-title {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+.bulletin-actions {
+  margin: 6px auto 0;
+  width: 84%;
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 21px;
+  text-shadow: 2px 2px #071127;
+}
+.bulletin-actions kbd {font: inherit; border: 2px solid; padding: 0 4px}
+.market .bulletin-actions button {padding: 6px 9px}
+.bulletin-actions button:hover {color:#ffcf76}
+.bulletin-copy {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: balance;
+  align-content: center;
+  scrollbar-width: thin;
+}
+
+/* 종이의 인쇄선과 액정에 맞춘 좌표. 배율은 공통 게임 화면을 따른다. */
+.news-sheet, .pager-case {
+  position: relative;
+  background: center / 100% 100% no-repeat;
+  filter: drop-shadow(3px 10px 4px #02091970);
+}
+.news-sheet {
+  width: 758px;
+  aspect-ratio: 1511 / 1041;
+  background-image: url('../../assets/images/market-news.webp');
+  color: #211c1b;
+  font: 900 21px/1.18 'AppleMyungjo', 'Batang', 'Noto Serif KR', serif;
+  -webkit-text-stroke: .035em;
+}
+.news-date, .news-issue {position: absolute; top: 10.5%}
+.news-date {left: 8%}
+.news-issue {right: 8%}
+.news-print {position: absolute; inset: 0; pointer-events:none}
+.news-print > * {position:absolute; pointer-events:auto}
+.market .news-sheet .news-lead {
+  inset: 22% 6% 52.5% 7%;
+  width:87%;
+  height:25.5%;
+  opacity:1;
+  color: #1b191a;
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: -.04em;
+  -webkit-text-stroke: 1.65px;
+}
+.news-stamp {
+  display: inline-block;
+  margin: 0 .5em 0 .2em;
+  border: .075em solid;
+  outline: .05em solid;
+  outline-offset: .04em;
+  padding: 0 .14em;
+  vertical-align: .08em;
+  font: .68em/1.15 'IF97 Menu', sans-serif;
+  letter-spacing: -.04em;
+  color: #9d1d12;
+  -webkit-text-stroke: .055em;
+  transform: rotate(-7deg);
+}
+.news-others {
+  inset: 53% 7% 23.5% 55.3%;
+  display:grid;
+  grid-auto-rows:minmax(0,1fr);
+}
+.news-others:has(:nth-child(2)) {
+  bottom:11%;
+  background:url('../../assets/images/market-news.webp') 50% 33% / 300% 410%;
+}
+.market .news-sheet .news-secondary {
+  min-height:0;
+  padding:4px;
+  text-align: left;
+  letter-spacing: -.03em;
+  -webkit-text-stroke: .85px;
+}
+.news-secondary + .news-secondary {border-top:2px solid #4a362b}
+.market .news-sheet :is(.news-lead,.news-secondary):enabled:hover {color:#8d231e; text-decoration:none}
+.news-body {
+  inset: 51.8% 6% 8.4% 6%;
+  background: url('../../assets/images/market-news.webp') 50% 33% / 118% 410%;
+  padding: 10px 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  -webkit-text-stroke: 0;
+  mask-image: linear-gradient(90deg, transparent, black 1%, black 99%, transparent);
+}
+.news-body .bulletin-copy {text-wrap:pretty}
+.news-corner {position:absolute; right:1%; bottom:1%; width:10%; height:15%}
+.news-corner:hover {background:linear-gradient(135deg, transparent 50%, #fff0b960 55%, transparent 80%)}
+.news-countdown {color:#ffdb7c; margin-right:16px}
+.news-pages {position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap}
+.market .news-pages button {padding-inline:15px}
+
+.pager-case {
+  width: 640px;
+  aspect-ratio: 1561 / 1007;
+  background-image: url('../../assets/images/market-pager.webp');
+}
+.pager-case::before {
+  content:'';
+  position:absolute;
+  inset: 24% 14% 37.4% 14%;
+  border-radius: 22px;
+  background:#172c1a;
+  opacity:0;
+}
+.pager-case::after, .pager-unread::after {
+  content:'';
+  position:absolute;
+  border-radius:50%;
+  background:#ff482e;
+  box-shadow:0 0 7px 2px #ff271c;
+}
+.pager-case::after {top:12%; left:82.7%; width:12px; height:12px; background:#fff796}
+.pager-lcd {
+  position: absolute;
+  inset: 36.7% 16.5% 39.1% 17%;
+  color:#123c17;
+  line-height:1.25;
+  -webkit-text-stroke:.55px;
+}
+.pager-case[data-contrast=true] .pager-lcd {color:#031405; -webkit-text-stroke:1.2px}
+.market .pager-case button {position:absolute; top:70%; width:16%; height:11%; border-radius:24px}
+.pager-mode {left:17%}
+.pager-read {left:42%}
+.pager-power {left:67%}
+.pager-case button:hover {background:#ffe8b61a}
+.pager-case button:active {box-shadow:inset 0 6px 4px #030817aa}
+.pager .bulletin-actions {justify-content:center}
+.pager-unread {position:relative}
+.pager-unread::after {width:8px; height:8px; top:-3px; right:-7px}
+
+@media (prefers-reduced-motion:no-preference) {
+  .news-sheet {animation: unfold-news .32s ease-out}
+  .news-print .news-curl {
+    inset:4% 4% 6% auto;
+    width:18%;
+    pointer-events:none;
+    z-index:1;
+    background:linear-gradient(90deg,transparent, #fff0ce99 48%, #56301e54 56%, transparent);
+    animation: turn-news .28s ease-out both;
+  }
+  .news-stamp {animation: stamp-news .23s .12s ease-out backwards}
+  .pager-case {animation: raise-pager .27s ease-out}
+  .pager-case::before {animation: light-pager .34s ease-out}
+  .pager-case::after, .pager-unread::after {animation: blink-pager .38s steps(2) 2}
+  .pager-lcd {animation: read-pager .36s steps(16)}
+  .pager-unread svg {animation: ring-pager .12s steps(2) 3}
+}
+@keyframes unfold-news {
+  from {transform:perspective(950px) translateY(56px) rotateX(42deg) scale(.93)}
+  to {transform:perspective(950px) rotateX(0)}
+}
+@keyframes turn-news {
+  from {transform:translateX(0) skew(-5deg); opacity:0}
+  30%, 65% {opacity:1}
+  to {transform:translateX(-410%) skew(5deg); opacity:0}
+}
+@keyframes stamp-news {from {scale:1.45; opacity:0} 75% {scale:.94}}
+@keyframes raise-pager {from {transform:translateY(80px) rotate(-4deg)}}
+@keyframes light-pager {from {opacity:.88}}
+@keyframes blink-pager {50% {opacity:.15}}
+@keyframes read-pager {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+@keyframes ring-pager {25% {transform:rotate(-12deg)} 75% {transform:rotate(12deg)}}
