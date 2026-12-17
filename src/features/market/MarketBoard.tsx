@@ -18,6 +18,7 @@ import { assetReturn, direction, money } from '../../utils/format'
 import SeoulNight from '../../components/SeoulNight'
 import type { Board, Order } from '../game/types'
 import './MarketBoard.css'
+import MilestoneBurst from './MilestoneBurst'
 import { Newspaper, Pager } from './MarketBulletins'
 
 // 배경은 공개된 주차에만 맞춘다. 다음 턴의 매매 시간은 다시 낮이다.
@@ -29,6 +30,7 @@ function marketScene({phase, week}: Pick<Board, 'phase' | 'week'>) {
 
 type Props = {
   board: Board
+  effect?: 'milestone' | 'bankrupt'
   restoringSolo?: boolean
   scene?: 'river' | 'sunset' | 'rail' | 'night'
   onExit?: () => void
@@ -55,7 +57,7 @@ function Icon({ name }: { name: keyof typeof paths }) {
 const titles = {news:'올해의 뉴스', pager:'삐삐 · 비밀 소문', wallet:'내 자산', buy:'매수', sell:'매도', emergency:'긴급 매도'}
 type Panel = keyof typeof titles
 
-export default function MarketBoard({board, restoringSolo, scene = marketScene(board), onTrade, onPlay, onSpeed, onChat, onEmergencySell, onExit}: Props) {
+export default function MarketBoard({board, effect, restoringSolo, scene = marketScene(board), onTrade, onPlay, onSpeed, onChat, onEmergencySell, onExit}: Props) {
   const {stocks, turn, seconds, cash, total, week, phase} = board
   const [index, select] = useState(0)
   const [detail, expand] = useState(false)
@@ -72,7 +74,7 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
     } catch { return 0 }
   })
   const sound = useMenuSound()
-  const music = useMenuMusic(riverWalk)
+  const music = useMenuMusic(riverWalk, effect === 'bankrupt')
   const english = useMenuSettings(state => state.english)
   const t = useMarketText()
   const rate = assetReturn(total)
@@ -113,7 +115,7 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
   if (panel === 'emergency' && phase !== 'PLAYBACK') open(null)
   // 지난 턴에 열어 둔 삐삐가 다음 턴의 소문을 자동으로 노출하지 않게 한다.
   if (autoNews && (panel === 'pager' || panel === 'news')) open(null)
-  const active = autoNews ? 'news' : panel
+  const active = phase === 'FINISHED' ? null : autoNews ? 'news' : panel
   const unread = !!board.rumor && pagerRead !== turn && !active && !settingsOpen && phase !== 'FINISHED'
   const notified = useRef(0)
   const count = stocks.length
@@ -133,7 +135,11 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
   }, [active, ordering])
 
   useEffect(() => {
-    const cues = { NEWS:'news', TRADING:'trading', PLAYBACK:'playback', FINISHED:'finish' } as const
+    if (phase === 'FINISHED') {
+      settings.current?.close()
+      return
+    }
+    const cues = { NEWS:'news', TRADING:'trading', PLAYBACK:'playback' } as const
     const frame = requestAnimationFrame(() => sound(cues[phase]))
     return () => cancelAnimationFrame(frame)
   }, [phase, sound])
@@ -298,6 +304,7 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
           <Icon name="settings" />
         </button>
       </header>
+      {effect === 'milestone' && <MilestoneBurst />}
       {board.speedError && !active && <small className="speed-error" role="alert">{t(board.speedError)}</small>}
       {!detail ? <div ref={overview} className={grid ? 'market-tiles' : 'market-list'} data-trading={trading} data-dense={count > 6}>
         {!grid && <div className="market-item market-columns">
@@ -308,7 +315,7 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
           </div>
           {trading && <span>{t('주문')}</span>}
         </div>}
-        {stocks.map((s,i) => <div key={s.name} className="market-item" data-selected={index===i}
+        {stocks.map((s,i) => <div key={s.name} className="market-item" data-selected={index===i} data-owned={s.held > 0}
           onFocus={() => select(i)} onPointerMove={() => { if (i !== index) { select(i); sound() } }}>
           <button data-stock="" className={grid ? 'market-tile' : 'market-row'} aria-current={index===i}
             onClick={() => showStock(i)}>
@@ -319,12 +326,14 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
               <span className={direction(s.change)}>{s.change}</span>
               <PriceChart bars={s.bars} candles={candles} mini={grid ? 'tile' : 'row'} />
             </>}
-            <span className={s.held ? 'market-held' : 'market-meta'}>{s.held ? (grid && trading ? t('보유')+' ' : '') + money(s.held) + shares : grid ? '' : '–'}</span>
+            {s.held > 0
+              ? <span className="market-position">{t('보유')} {money(s.held)}{shares}</span>
+              : <span className="market-meta">{grid ? '' : '–'}</span>}
           </button>
           {trading && trades(i)}
         </div>)}
         {firstQuotes && grid && <p className="market-hint">{t('거래 종료 후 주봉이 한 주씩 공개됩니다.')}</p>}
-      </div> : <section className="market-detail">
+      </div> : <section className="market-detail" data-owned={stock.held > 0}>
         <div className="market-pick">
           <button onClick={() => change(-1)} aria-label={t('이전 종목')}>◀</button>
           <b className="market-company"><CompanyMark name={stock.name} />{stock.name}</b>
@@ -334,7 +343,7 @@ export default function MarketBoard({board, restoringSolo, scene = marketScene(b
           {trading && trades(index)}
         </div>
         <div className="market-tools">
-          <span>{t(stock.sector)}&emsp; {t('부채')} {t(stock.debt)}&emsp; {t('수출')} {t(stock.exports)}&emsp; <span className="market-held">{t('보유')} {money(stock.held)}{shares}</span></span>
+          <span>{t(stock.sector)}&emsp; {t('부채')} {t(stock.debt)}&emsp; {t('수출')} {t(stock.exports)}&emsp; <span className={stock.held > 0 ? 'market-position' : 'market-meta'}>{t('보유')} {money(stock.held)}{shares}</span></span>
           <div>
             <button className="market-average" aria-pressed={averages} onClick={() => { sound(); setAverages(!averages) }}>{t('이동평균')}</button>
             {([13,26,52,156,260,'all'] as const).map(weeks => <button key={weeks}

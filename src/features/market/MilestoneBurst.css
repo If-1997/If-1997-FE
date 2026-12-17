@@ -1,0 +1,78 @@
+.market[data-scene="night"]:has(.milestone-burst) .market-total {text-shadow:0 0 15px #ffad13aa; color:#ffea97}
+.market[data-scene="night"]:has(.milestone-burst) .market-balance .gain {color:#83ffb1}
+.milestone-burst {
+  position:absolute;
+  inset:0;
+  z-index:5;
+  pointer-events:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding-top:207px;
+  background:radial-gradient(ellipse 480px 202px at 50% 51%,#090f29,#100e39ed 44%,#120d345c 78%,transparent);
+}
+.milestone-burst canvas {position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated}
+.milestone-burst svg {
+  position:absolute;
+  left:778px;
+  top:164px;
+  width:185px;
+  height:132px;
+  filter:drop-shadow(0 4px #841b11) drop-shadow(0 6px #180c24) drop-shadow(0 0 8px #fa8818aa);
+}
+.milestone-label {
+  color:#fff2bf;
+  font-size:40px;
+  line-height:1;
+  -webkit-text-stroke:2px;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  position:relative;
+  text-shadow:0 4px #a05512,0 7px #090a1d,0 0 20px #ffad2733;
+}
+.milestone-label::before,.milestone-label::after {
+  content:'';
+  height:4px;
+  width:74px;
+  background:linear-gradient(90deg,transparent,#ffb841,#fff6be);
+  box-shadow:0 6px 0 -1px #ff9d2588;
+}
+.milestone-label::after {transform:scaleX(-1)}
+.milestone-gold {
+  position:relative;
+  margin-top:17px;
+  font:144px/1.15 'IF97 Menu', monospace;
+  letter-spacing:-4px;
+  word-spacing:-12px;
+  filter:drop-shadow(0 6px #110c28) drop-shadow(0 0 15px #ff993e55);
+}
+.milestone-gold:lang(en) {font-size:112px}
+.milestone-gold > :first-child {
+  position:absolute;
+  inset:0;
+  color:#ffcb33;
+  -webkit-text-stroke:7px #ffcb33;
+  text-shadow:0 -3px #fff8ce,0 3px #ffb400,0 6px #eb7100,0 8px #b4490a,0 10px #702208,0 12px #21091c;
+}
+.milestone-gold > :last-child {
+  position:relative;
+  display:block;
+  background:linear-gradient(#fffbdb 12%,#ffe582 42%,#fff2a3 46%,#ffba24 47%,#ffdf44 72%,#fff6af 86%);
+  background-clip:text;
+  color:transparent;
+  -webkit-text-stroke:2px #ffef8c;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .milestone-burst {animation:milestone-show 1.5s ease-out both}
+  .milestone-burst svg {animation:milestone-rise .32s ease-out}
+  .market[data-scene="night"]:has(.milestone-burst) .market-total {animation:milestone-glow .5s ease-in-out 3}
+}
+@keyframes milestone-show {
+  from {opacity:0; scale:.8}
+  13% {opacity:1; scale:1.05}
+  24%,78% {opacity:1; scale:1}
+  to {opacity:0}
+}
+@keyframes milestone-rise {from {clip-path:inset(100% 0 0)} to {clip-path:inset(0)}}
+@keyframes milestone-glow {50% {text-shadow:0 0 8px #ffbf08,0 0 20px #ff8f10; color:#fff}}
