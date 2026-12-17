@@ -1,0 +1,103 @@
+.closing-pending {
+  margin:auto;
+  color:#fff1c9;
+  background:#111d41;
+  border:1px solid;
+  font:24px 'IF97 Menu', monospace;
+  animation:closing-wait .35s step-end;
+}
+@keyframes closing-wait {from {opacity:0}}
+.closing-pending::backdrop, .bankruptcy::backdrop {background:transparent}
+.solo-market:has(.bankruptcy[open]) .market-sky {filter:saturate(.38) hue-rotate(-14deg) brightness(.71)}
+.solo-market:has(.bankruptcy[open]) .market-night {transform:none}
+.solo-market:has(.bankruptcy[open]) :is(.market-tiles,.market-list,.market-detail) {
+  opacity:.24;
+  filter:grayscale(.66);
+  mask-image:linear-gradient(#0009,#000 33%,#000b 59%,transparent 83%);
+}
+.solo-market:has(.bankruptcy[open]) .market :is(.market-speed,.market-gear,footer) {display:none}
+.bankruptcy {
+  position:fixed;
+  inset:50% auto auto 50%;
+  margin:0;
+  translate:-50% -50%;
+  padding:0;
+  border:0;
+  width:1280px;
+  height:720px;
+  max-height:none;
+  overflow:hidden;
+  text-align:center;
+  color:#ffefd2;
+  font:27px/1 'IF97 Menu',monospace;
+  background:radial-gradient(ellipse at 50% 46%,#05102599,transparent 65%),
+    linear-gradient(transparent 4%,#02122555 27%,#03183066 84%,#010919 100%);
+}
+.bankruptcy canvas {position:absolute; top:0; left:0; width:100%; height:200%; image-rendering:pixelated}
+.bankruptcy::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(0deg,#01000c26 0 1px,transparent 1px 4px);
+  pointer-events:none;
+}
+.bankruptcy h2 {
+  position:absolute;
+  top:182px;
+  left:50%;
+  translate:-50% 0;
+  rotate:-8deg;
+  margin:0;
+  font:144px/1 'IF97 Menu',monospace;
+  color:#fa402c;
+  -webkit-text-stroke:10px;
+  letter-spacing:12px;
+  padding:18px 29px 18px 41px;
+  border:9px solid;
+  outline:4px solid;
+  outline-offset:6px;
+  mask-clip:no-clip;
+  mask-position:center;
+  mask-size:115% 121%;
+  mask-repeat:no-repeat;
+}
+.bankruptcy:lang(en) h2 {font-size:100px; top:207px; -webkit-text-stroke:5px; text-transform:uppercase}
+.bankruptcy-assets {
+  position:absolute;
+  top:455px;
+  width:100%;
+  text-shadow:0 4px #05132a;
+  -webkit-text-stroke:1px;
+}
+.bankruptcy-assets span {display:block; font-size:56px; margin-top:16px; -webkit-text-stroke:1.6px}
+.bankruptcy button {
+  position:absolute;
+  bottom:27px;
+  left:50%;
+  translate:-50% 0;
+  padding:10px;
+  cursor:pointer;
+  color:inherit;
+  background:none;
+  border:none;
+  font:23px 'IF97 Menu',monospace;
+  -webkit-text-stroke:.75px;
+}
+.bankruptcy button:is(:hover,:focus-visible) {color:#ffda89; outline:1px dashed}
+.bankruptcy kbd {font:inherit; border:2px solid; padding:3px 7px; font-size:19px; margin-right:14px}
+.bankruptcy button::after {
+  content:'';
+  display:inline-block;
+  margin-left:13px;
+  border-left:13px solid;
+  border-block:8px solid transparent;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .bankruptcy canvas {animation:closing-rain 1.5s steps(90) infinite}
+  .bankruptcy h2 {animation:closing-stamp .35s ease-in both}
+  .bankruptcy-assets {animation:solo-show .35s .45s ease-out backwards}
+  .solo-market:has(.bankruptcy[open]) .market {animation:closing-impact .22s .35s}
+}
+@keyframes closing-rain {from {transform:translateY(-50%)}}
+@keyframes closing-stamp {from {scale:2.5; opacity:0} to {scale:1; opacity:1}}
+@keyframes closing-impact {25% {translate:4px 3px} 50% {translate:-4px -2px} 75% {translate:2px 1px}}

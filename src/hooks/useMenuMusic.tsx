@@ -10,13 +10,13 @@ export function useMusicControls() {
   return controls
 }
 
-function useMenuMusic(src = openingBell) {
+function useMenuMusic(src = openingBell, paused = false) {
   const player = useRef<HTMLAudioElement>(null)
   const previousVolume = useRef(35)
   const [playing, setPlaying] = useState(false)
   const volume = useMenuSettings(state => state.music)
   const english = useMenuSettings(state => state.english)
-  const enabled = volume > 0
+  const enabled = volume > 0 && !paused
 
   const start = useCallback(() => {
     const audio = player.current

@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useMenuSettings } from '../../hooks/useMenuSettings'
 import { useMenuSound } from '../../hooks/useMenuSound'
 import { assetReturn, direction, money, startingCash } from '../../utils/format'
 import type { Board } from '../game/types'
 import { outcomeLabel, saveGuestGame, signedProfit, gameResults, type FinalRanking, type Reveal } from './results'
 import type { Identity } from '../auth/authApi'
+import Bankruptcy from './Bankruptcy'
 import './ClosingBell.css'
 
-type Props = { board: Board, user?: Identity, onExit: () => void, onReplay: () => void }
+type Props = {
+  board: Board
+  user?: Identity
+  onExit: () => void
+  onReplay: () => void
+  effect?: 'milestone' | 'bankrupt'
+  onResult: (player: FinalRanking) => void
+  onContinue: () => void
+}
 
-export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
+export default function ClosingBell({ board, user, onExit, onReplay, effect, onResult, onContinue }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const english = useMenuSettings(s => s.english)
   const sound = useMenuSound()
@@ -26,11 +35,27 @@ export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
   const rate = total === undefined ? '' : assetReturn(total)
   const won = english ? ' KRW' : '원'
 
-  useEffect(() => {
+  const resolved = useEffectEvent(onResult)
+  const stamped = effect === 'bankrupt' && player?.outcome === 'BANKRUPT'
+  const waiting = Boolean(user && game && !player && !failed)
+  // 마지막 주 돌파 연출 중에도 아래의 결과 조회와 손님 기록 저장은 진행한다.
+  const celebrating = effect === 'milestone'
+  useLayoutEffect(() => {
+    if (celebrating) return
     const panel = dialog.current!
     panel.showModal()
     return () => panel.close()
-  }, [])
+  }, [celebrating])
+
+  useLayoutEffect(() => {
+    if (celebrating || waiting) return
+    const panel = dialog.current!
+    panel.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true})
+  }, [celebrating, waiting, stamped])
+
+  useEffect(() => {
+    if (player && !effect && player.outcome !== 'BANKRUPT') sound('finish')
+  }, [player, effect, sound])
 
   useEffect(() => {
     if (!game || !user) return
@@ -50,6 +75,7 @@ export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
         if (!active) return
         setUnsaved(saved === false)
         setPlayer(result)
+        resolved(result)
         setStandings(rankings)
         setReveal(reveal)
       } catch {
@@ -60,15 +86,20 @@ export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
     return () => { active = false }
   }, [game, user, attempt, board.seat, multi])
 
-  return <dialog className="closing-bell" ref={dialog} aria-labelledby="closing-title"
-    lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); onExit() }}
+  return <dialog className={stamped ? 'bankruptcy' : waiting ? 'closing-pending' : 'closing-bell'}
+    ref={dialog} aria-labelledby="closing-title"
+    lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); if (stamped) onContinue(); else onExit() }}
     onKeyDown={event => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault()
+      if (stamped || waiting) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       sound()
       dialog.current?.querySelectorAll<HTMLButtonElement>('nav button')[event.key === 'ArrowLeft' ? 0 : 1]?.focus()
     }}>
+    {stamped ? <Bankruptcy asset={player.asset} english={english} onContinue={onContinue} />
+      : waiting ? <span id="closing-title" role="status">{english ? 'Checking result…' : '결과 확인 중...'}</span>
+      : <>
     <header>
       <h2 id="closing-title">
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" shapeRendering="crispEdges">
@@ -83,9 +114,8 @@ export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
     <div className="closing-owner">
       <bdi>{player?.nickname ?? user?.nickname ?? (english ? 'Preview' : '미리보기')}</bdi>
       {player ? <span data-outcome={player.outcome}>{outcomeLabel(player.outcome, english)}{multi && (english ? ' · Rank ' + player.rank : ' · ' + player.rank + '위')}</span>
-        : failed ? <button onClick={() => { setFailed(false); retry(n => n + 1) }}>
-          {english ? 'Retry result' : '결과 다시 조회'}</button>
-        : user && <small role="status">{english ? 'Checking result…' : '결과 확인 중...'}</small>}
+        : failed && <button onClick={() => { setFailed(false); retry(n => n + 1) }}>
+          {english ? 'Retry result' : '결과 다시 조회'}</button>}
     </div>
     {review && reveal ? <MarketReview data={reveal} board={board} en={english} /> : <>
     <div className="closing-total">
@@ -114,6 +144,7 @@ export default function ClosingBell({ board, user, onExit, onReplay }: Props) {
         ? english ? 'Standings' : '최종 순위' : english ? 'Market recap' : '경제와 소문'}</button>}
       {!multi && <button onClick={onReplay}>{english ? 'Play again' : '다시 하기'}</button>}
     </nav>
+    </>}
   </dialog>
 }
 

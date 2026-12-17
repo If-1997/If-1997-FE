@@ -25,16 +25,16 @@
 .market .bulletin-actions button {padding: 6px 9px}
 .bulletin-actions button:hover {color:#ffcf76}
 .bulletin-copy {
-  display: block;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
   width: 100%;
   height: 100%;
-  overflow: auto;
   overflow-wrap: anywhere;
   word-break: keep-all;
   text-wrap: balance;
-  align-content: center;
-  scrollbar-width: thin;
 }
+.bulletin-copy > span {min-width:0; height:max-content}
 
 /* 종이의 인쇄선과 액정에 맞춘 좌표. 배율은 공통 게임 화면을 따른다. */
 .news-sheet, .pager-case {
@@ -43,28 +43,57 @@
   filter: drop-shadow(3px 10px 4px #02091970);
 }
 .news-sheet {
-  width: 758px;
-  aspect-ratio: 1511 / 1041;
-  background-image: url('../../assets/images/market-news.webp');
-  color: #211c1b;
-  font: 900 21px/1.18 'AppleMyungjo', 'Batang', 'Noto Serif KR', serif;
-  -webkit-text-stroke: .035em;
+  --paper-image: url('../../assets/images/market-news.webp');
+  width: 990px;
+  height: 612px;
+  background-image: var(--paper-image);
+  color: #241d18;
+  font: 900 23px/1.18 'AppleMyungjo', 'Batang', 'Noto Serif KR', serif;
+  -webkit-text-stroke: .025em;
 }
-.news-date, .news-issue {position: absolute; top: 10.5%}
-.news-date {left: 8%}
-.news-issue {right: 8%}
-.news-print {position: absolute; inset: 0; pointer-events:none}
-.news-print > * {position:absolute; pointer-events:auto}
-.market .news-sheet .news-lead {
-  inset: 22% 6% 52.5% 7%;
-  width:87%;
-  height:25.5%;
-  opacity:1;
-  color: #1b191a;
-  font-weight: 900;
-  text-align: center;
-  letter-spacing: -.04em;
-  -webkit-text-stroke: 1.65px;
+.news-sheet:focus {outline:none}
+.news-date, .news-issue {position:absolute; top:10.5%}
+.news-date {left:8%}
+.news-issue {right:8%}
+/* 원화의 빈 종이와 사진을 따로 배치해 제목과 본문이 지면 전체 너비를 쓴다. */
+.news-print {
+  position:absolute;
+  inset:21.5% 4.6% 9% 5.7%;
+  display:grid;
+  grid-template-rows:108px 119px minmax(0,1fr);
+  grid-template-columns:37% minmax(0,1fr);
+  background:var(--paper-image) center 32% / 118% 430%;
+  padding:0 17px 8px;
+  clip-path:polygon(0 0, 100% 0, 100% 92%, 96% 100%, 0 100%);
+}
+.news-print::before {
+  content:'';
+  grid-area:3/1;
+  margin:12px 18px 0 0;
+  background:var(--paper-image) 13.5% 76% / 240% 325%;
+}
+.news-lead {
+  grid-area:1/1/2/-1;
+  margin:0;
+  text-align:center;
+  font:inherit;
+  letter-spacing:-.035em;
+  -webkit-text-stroke:.025em;
+  color:#1a1716;
+}
+.news-body {
+  grid-area:2/1/3/-1;
+  padding:0 5px 9px;
+  font-weight:500;
+  line-height:1.43;
+  -webkit-text-stroke:.012em;
+}
+.news-body .bulletin-copy {text-wrap:pretty}
+.news-print::after {
+  content:'';
+  grid-area:3/1/4/-1;
+  border-top:5px double currentColor;
+  pointer-events:none;
 }
 .news-stamp {
   display: inline-block;
@@ -81,36 +110,39 @@
   transform: rotate(-7deg);
 }
 .news-others {
-  inset: 53% 7% 23.5% 55.3%;
+  grid-area:3/2;
+  min-height:0;
   display:grid;
   grid-auto-rows:minmax(0,1fr);
-}
-.news-others:has(:nth-child(2)) {
-  bottom:11%;
-  background:url('../../assets/images/market-news.webp') 50% 33% / 300% 410%;
+  margin-top:12px;
+  padding:0 12px 0 16px;
+  border-left:1px solid currentColor;
 }
 .market .news-sheet .news-secondary {
+  display:grid;
+  grid-template:minmax(0,1fr) / minmax(0,1fr) 10px;
+  align-items:center;
+  gap:12px;
   min-height:0;
-  padding:4px;
-  text-align: left;
-  letter-spacing: -.03em;
-  -webkit-text-stroke: .85px;
+  padding:5px 4px 5px 0;
+  text-align:left;
+  letter-spacing:-.025em;
+  line-height:1.3;
 }
-.news-secondary + .news-secondary {border-top:2px solid #4a362b}
-.market .news-sheet :is(.news-lead,.news-secondary):enabled:hover {color:#8d231e; text-decoration:none}
-.news-body {
-  inset: 51.8% 6% 8.4% 6%;
-  background: url('../../assets/images/market-news.webp') 50% 33% / 118% 410%;
-  padding: 10px 13px;
-  line-height: 1.45;
-  font-weight: 600;
-  -webkit-text-stroke: 0;
-  mask-image: linear-gradient(90deg, transparent, black 1%, black 99%, transparent);
+.news-secondary::after {
+  content:'';
+  height:14px;
+  background:#8d231e;
+  clip-path:polygon(0 0,100% 50%,0 100%);
 }
-.news-body .bulletin-copy {text-wrap:pretty}
-.news-corner {position:absolute; right:1%; bottom:1%; width:10%; height:15%}
+.news-secondary .bulletin-copy {text-wrap:pretty}
+.news-secondary + .news-secondary {border-top:1px solid #654f3c}
+.market .news-sheet .news-secondary:hover {color:#8d231e; text-decoration:none}
+.news-print .news-curl {position:absolute}
+.news-corner {position:absolute; right:1%; bottom:1%; width:8%; height:10%}
 .news-corner:hover {background:linear-gradient(135deg, transparent 50%, #fff0b960 55%, transparent 80%)}
-.news-countdown {color:#ffdb7c; margin-right:16px}
+.newspaper .bulletin-actions {justify-content:flex-end; background:#071127b3}
+.news-countdown {color:#ffdb7c; margin-right:auto; padding-left:10px}
 .news-pages {position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap}
 .market .news-pages button {padding-inline:15px}
 
