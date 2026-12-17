@@ -1,0 +1,52 @@
+.hall-mode {position:absolute;right:35px;top:29px;color:var(--sub);font-size:21px}
+.hall h2 {
+  display:flex;gap:16px;align-items:center;justify-content:center;
+  margin:0;height:80px;color:var(--gold);font:46px 'IF97 Menu',monospace;-webkit-text-stroke:1.65px;
+}
+.hall h2 svg:nth-child(2) {width:48px;height:48px}
+.hall-panel {
+  width:984px;margin:auto;background:#0d1839f7;border:2px solid #91adf1;
+  box-shadow:inset 0 0 0 4px #162956,7px 7px #03092080;padding:14px 20px 16px;
+}
+.hall-controls,.hall-tabs,.hall-date,.hall-mine,.hall-mine span,.hall-foot,.hall-foot div,.hall-foot button {
+  display:flex;align-items:center;
+}
+.hall-controls,.hall-mine {justify-content:space-between}
+.hall-tabs {gap:6px}
+.hall-tabs button,.hall-date,.hall-foot div {
+  border:1.5px solid #859fd7;height:40px;background:#101e42;justify-content:center;
+}
+.hall-tabs button {width:128px;font-size:22px}
+.hall-tabs button[aria-pressed=true] {color:#101a39;background:var(--gold);border-color:var(--gold);-webkit-text-stroke:1px}
+.hall-date {font-size:21px;gap:10px}
+.hall-date button,.hall-foot div button {height:100%;width:44px;display:grid;place-items:center}
+.hall-list {margin-top:12px;height:407px}
+.hall table {width:100%;table-layout:fixed;border-collapse:collapse;text-align:right;font-size:21px}
+.hall th {height:36px;background:#1d305b;color:var(--sub);font-size:19px;font-weight:400;border-block:1px solid #637eb8}
+.hall td {height:37px;border-bottom:1px solid #364b79}
+.hall :is(th,td):first-child {width:100px;text-align:center}
+.hall :is(th,td):nth-child(2) {text-align:left;width:213px;padding-left:12px}
+.hall :is(th,td):nth-child(3) {width:235px}
+.hall :is(th,td):nth-child(4) {width:186px}
+.hall :is(th,td):last-child {padding-right:26px}
+.hall td:last-child {color:#d1dffa;font-size:19px}
+.hall bdi {display:block;overflow:hidden;text-overflow:ellipsis;color:var(--gold)}
+.hall td svg {display:inline-block;height:26px;width:14px;vertical-align:middle}
+.hall td svg:last-child {transform:scaleX(-1)}
+.hall [data-rank="1"] td:first-child {color:#ffdb73}
+.hall [data-rank="2"] td:first-child {color:#dae5ff}
+.hall [data-rank="3"] td:first-child {color:#ffae72}
+.hall [data-self=true] {background:#103743;box-shadow:inset 4px 0 var(--mint)}
+.hall-empty {height:360px;display:grid;place-items:center;color:var(--sub)}
+.hall-mine {margin-top:12px;padding:0 18px;height:56px;border:2px solid var(--mint);background:#103743;font-size:20px;gap:12px}
+.hall-mine span:first-child,.hall-mine span:last-child {color:var(--mint);gap:9px}
+.hall-mine bdi {border-left:1px solid #589198;padding-left:21px;max-width:185px}
+.ranking-stage .gain {color:var(--gain)}
+.ranking-stage .loss {color:var(--loss)}
+.hall-foot {
+  position:absolute;bottom:0;width:100%;height:66px;justify-content:center;
+  background:#09142df0;border-top:2px solid #455883;font-size:22px;
+}
+.hall-foot > button {position:absolute;left:39px;gap:10px;padding:6px}
+.hall-foot div {width:198px;justify-content:space-between}
+.hall-foot kbd {border:2px solid;font:19px 'IF97 Menu',monospace;padding:2px 4px}

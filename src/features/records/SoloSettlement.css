@@ -1,0 +1,39 @@
+.result-fire canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.closing-bell.solo-settlement {
+  position:absolute;top:42px;left:50%;transform:translateX(-50%);
+  width:792px;padding:24px 34px 31px;
+}
+.closing-bell.solo-settlement header {height:auto;padding:0 0 15px;color:var(--sub);font-size:20px}
+.solo-settlement .closing-owner {margin:14px 0 0}
+.solo-settlement .closing-owner span {font-size:21px}
+.result-total {
+  height:220px;position:relative;text-align:center;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:7px;font-size:27px;
+}
+.result-laurels {position:absolute;inset:8px 14px;display:flex;justify-content:space-between;align-items:center;color:var(--gold)}
+.solo-settlement .result-laurels svg {width:79px;height:166px}
+.result-laurels svg:last-child {transform:scaleX(-1)}
+.result-best {display:flex;align-items:center;font-size:28px;gap:17px;-webkit-text-stroke:1px}
+.result-sum {font-size:61px;color:var(--gold);-webkit-text-stroke:2px;text-shadow:0 4px #724231}
+.result-sum:lang(en),.result-sum[data-long=true] {font-size:45px}
+.result-sum[data-wide=true] {font-size:32px}
+.result-sum[data-wide=true] + div {font-size:19px}
+.result-total i {display:inline-block;width:5px;height:5px;margin:0 20px;vertical-align:middle;background:currentColor}
+.result-ranks {display:flex;align-items:center;justify-content:center;background:#14254d;height:102px;font-size:21px;color:var(--sub)}
+.result-ranks div {text-align:center;flex:1}
+.result-ranks div + div {border-left:2px solid var(--line)}
+.result-ranks span {display:block;font-size:23px;color:var(--ink);margin-top:9px}
+.result-ranks span[data-long=true] {font-size:17px}
+.result-ranks div:first-child span,.result-rise {color:var(--mint)}
+.result-rise {height:67px;display:flex;align-items:center;justify-content:center;gap:13px;font-size:22px}
+.result-rise i {transform:rotate(-90deg)}
+.solo-settlement nav {display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:12px}
+.solo-settlement nav button {
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:1.5px solid #859fd7;background:#101e42;
+}
+.solo-settlement nav svg {width:27px;height:27px;filter:drop-shadow(1px 2px #0d1839)}
+.solo-settlement nav button[data-hall] {background:var(--gold);color:#101a39;border-color:var(--gold);-webkit-text-stroke:1px}
+.solo-settlement nav svg path:first-child {fill:#553110}
+.solo-settlement nav svg path:nth-child(2) {fill:#975213}
+.solo-settlement nav svg path:last-child {fill:#ffda73}

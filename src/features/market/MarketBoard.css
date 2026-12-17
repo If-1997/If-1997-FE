@@ -120,7 +120,7 @@
   cursor: pointer;
 }
 .market button:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px }
-.market :where(header, h1, footer, footer div, header button, footer button, .market-time, .market-pick, .market-tools, .market-ohlc, dialog div, form) {
+.market :where(header, h1, footer, footer div, header button, footer button, .market-time, .market-pick, .market-tools, .market-ohlc, .market dialog div, form) {
   display: flex;
   align-items: center;
   justify-content: space-between;

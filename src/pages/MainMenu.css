@@ -59,7 +59,7 @@
   inset: 35% 12% 11%;
   font-size: 0.93em;
   display: grid;
-  grid-template-rows: repeat(5, 1fr);
+  grid-template-rows: repeat(6, 1fr);
   gap: 0.18cqw;
 }
 
@@ -158,4 +158,5 @@
   .main-menu button:nth-child(3) { animation-delay: 200ms; }
   .main-menu button:nth-child(4) { animation-delay: 245ms; }
   .main-menu button:nth-child(5) { animation-delay: 290ms; }
+  .main-menu button:nth-child(6) { animation-delay: 335ms; }
 }
