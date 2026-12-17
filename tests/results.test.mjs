@@ -128,3 +128,15 @@ test('함께 하기에서는 순위표의 첫 행 대신 자신의 자리를 조
   assert.deepEqual(await soloResult('done', 3), own)
   await assert.rejects(soloResult('done', 2))
 })
+
+test('10인 결산에서 10번 좌석의 결과를 찾고 범위 밖 좌석과 11인 응답을 거절한다', async t => {
+  const rankings = Array.from({length:10},(_,seat) => ({
+    seat,rank:seat+1,nickname:'참가자'+seat,asset:50_000_000-seat,outcome:'SURVIVED',
+  }))
+  t.mock.method(globalThis,'fetch', async () => Response.json({gameId:'game',rankings}))
+  assert.deepEqual((await gameResults('game',9)).player, rankings[9])
+  rankings[9].seat = 10
+  await assert.rejects(gameResults('game',0))
+  rankings.push({...rankings[9],seat:9})
+  await assert.rejects(gameResults('game',0))
+})

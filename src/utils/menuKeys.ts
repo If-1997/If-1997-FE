@@ -7,7 +7,7 @@ export function moveSelection(event: KeyboardEvent<HTMLElement>, horizontal = fa
   const previous = event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
   if (!next && !previous) return
   event.preventDefault()
-  const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled')]
+  const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled')]
   const current = controls.indexOf(document.activeElement as HTMLElement)
   controls[(current + (next ? 1 : -1) + controls.length) % controls.length]?.focus()
 }

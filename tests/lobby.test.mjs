@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { leaveLobby } from '../src/features/lobby/roomApi.ts'
+import { leaveLobby, canStart, lobbySeats, createRoom, setCapacity, setLobbyReady } from '../src/features/lobby/roomApi.ts'
 
 const lobby = { type:'USER', id:'player', mode:'MULTI', roomId:'room', gameId:null }
 const free = { ...lobby, mode:null, roomId:null }
@@ -63,4 +63,44 @@ test('두 모드에 배정된 상태에서 멀티 대기실을 나가도 싱글�
   assert.equal(current.roomId, null)
   assert.deepEqual(current.single, single)
   assert.deepEqual(calls, ['GET /api/me','POST /api/rooms/room/leave','GET /api/me'])
+})
+
+test('정원은 필수이며 2~10명 사이 정수이고 대기실 준비는 서버가 발급한 요청 ID로 보낸다', async t => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push([path, JSON.parse(options.body)])
+    return new Response(null,{status:204})
+  })
+  for (const invalid of [undefined, null, 1, 11, 2.5, '4']) {
+    assert.throws(() => createRoom('MULTI',invalid), /INVALID_CAPACITY/)
+  }
+  await createRoom('MULTI',2)
+  await setCapacity('r',10)
+  await setLobbyReady('r','issued',true)
+  await setLobbyReady('r','next',false)
+  assert.deepEqual(calls, [
+    ['/api/rooms',{mode:'MULTI',maxPlayers:2}],
+    ['/api/rooms/r/capacity',{maxPlayers:10}],
+    ['/api/rooms/r/ready',{requestId:'issued',ready:true}],
+    ['/api/rooms/r/ready',{requestId:'next',ready:false}],
+  ])
+})
+
+test('정원 축소와 방장 승계 후 높은 번호의 좌석도 유지하고 전원 준비한 방장만 시작한다', () => {
+  const host = {seat:7,ready:true,connected:true}
+  const guest = {seat:9,ready:true,connected:true}
+  const room = {participants:[host,guest],hostSeat:7,status:'LOBBY',maxPlayers:3}
+  assert.deepEqual(lobbySeats(room),[0,7,9])
+  assert.equal(canStart(room,7),true)
+  assert.equal(canStart(room,9),false)
+  assert.equal(canStart({...room,participants:[host]},7),false)
+  for (const player of [host,guest]) {
+    player.ready = false
+    assert.equal(canStart(room,7),false)
+    player.ready = true
+    player.connected = false
+    assert.equal(canStart(room,7),false)
+    player.connected = true
+  }
+  assert.equal(canStart({...room,status:'PLAYING'},7),false)
 })

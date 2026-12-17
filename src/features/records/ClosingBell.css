@@ -39,11 +39,6 @@
   15%, 55% {rotate:16deg}
   35%, 75% {rotate:-16deg}
 }
-.final-standings {padding:0; margin:12px 0; font-size:19px; list-style:none}
-.final-standings li {display:grid; grid-template-columns:54px minmax(0,1fr) 113px 165px; align-items:center; gap:7px; padding:8px; color:#c4d7ff}
-.final-standings li[data-self=true] {background:#243965; color:#ffdf8c}
-.final-standings bdi {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
-.final-standings li span:last-child {text-align:right}
 .market-review {font-size:18px; margin-bottom:14px}
 .market-review div {background:#14254d; display:flex; justify-content:space-between; color:#c4d7ff; padding:13px}
 .market-review div b {color:#ffdd8c}

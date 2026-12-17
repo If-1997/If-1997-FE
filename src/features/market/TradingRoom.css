@@ -22,3 +22,7 @@
 .emergency-sale {font-size:21px; line-height:1.4}
 .emergency-sale .market-holdings button {padding:6px}
 .emergency-sale [aria-pressed=true] {outline:2px solid var(--dim)}
+.trader-pages {display:flex; align-items:center; gap:4px; padding-right:10px; border-right:1px solid #526895; font-size:16px}
+.market .trader-pages button {padding:12px 5px; color:#ffda82}
+.trader-pages + .traders li {padding-inline:8px; column-gap:5px}
+.trader-pages + .traders small {font-size:15px}

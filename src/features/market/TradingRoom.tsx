@@ -12,6 +12,11 @@ export default function TradingRoom({table,seat,phase,send}:Props) {
   const [expanded, toggle] = useState(false)
   const control = useRef<HTMLButtonElement>(null)
   const {standings,participants,readySeats,messages,chatError,reconnecting} = table
+  const pageSize = 4
+  const pages = Math.ceil(participants.length / pageSize)
+  const [selectedPage, setPage] = useState<number>()
+  const mine = Math.max(0,participants.findIndex(p => p.seat === seat))
+  const page = Math.min(selectedPage ?? Math.floor(mine / pageSize), Math.max(0,pages - 1))
   const last = messages.at(-1)
   function close() {
     toggle(false)
@@ -25,8 +30,13 @@ export default function TradingRoom({table,seat,phase,send}:Props) {
       }
       event.stopPropagation()
     }}>
+    {pages > 1 && <div className="trader-pages">
+      <button aria-label={en ? 'Previous players' : '이전 참가자'} onClick={() => setPage((page+pages-1)%pages)}>◀</button>
+      <span aria-live="polite">{page+1}/{pages}</span>
+      <button aria-label={en ? 'Next players' : '다음 참가자'} onClick={() => setPage((page+1)%pages)}>▶</button>
+    </div>}
     <ol className="traders">
-      {participants.map(p => {
+      {participants.slice(page*pageSize, (page+1)*pageSize).map(p => {
         const ranking = standings?.rankings.find(row => row.seat === p.seat)
         const ready = readySeats.includes(p.seat)
         return <li key={p.seat} data-self={p.seat === seat} data-away={!p.connected}>
