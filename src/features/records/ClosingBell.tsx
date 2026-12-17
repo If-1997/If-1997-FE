@@ -5,8 +5,10 @@ import { assetReturn, direction, money, startingCash } from '../../utils/format'
 import type { Board } from '../game/types'
 import { outcomeLabel, saveGuestGame, signedProfit, gameResults, type FinalRanking, type Reveal } from './results'
 import type { Identity } from '../auth/authApi'
-import Bankruptcy from './Bankruptcy'
 import './ClosingBell.css'
+import Bankruptcy from './Bankruptcy'
+import SoloSettlement from './SoloSettlement'
+import { RankingStage } from './RankingStage'
 
 type Props = {
   board: Board
@@ -25,6 +27,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   const [player, setPlayer] = useState<FinalRanking>()
   const [standings, setStandings] = useState<FinalRanking[]>([])
   const [reveal, setReveal] = useState<Reveal>()
+  const [hall, showHall] = useState(false)
   const [review, showReview] = useState(false)
   const [failed, setFailed] = useState(false)
   const [unsaved, setUnsaved] = useState(false)
@@ -37,6 +40,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
 
   const resolved = useEffectEvent(onResult)
   const stamped = effect === 'bankrupt' && player?.outcome === 'BANKRUPT'
+  const solo = !multi && player && game && !stamped
   const waiting = Boolean(user && game && !player && !failed)
   // 마지막 주 돌파 연출 중에도 아래의 결과 조회와 손님 기록 저장은 진행한다.
   const celebrating = effect === 'milestone'
@@ -50,8 +54,8 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   useLayoutEffect(() => {
     if (celebrating || waiting) return
     const panel = dialog.current!
-    panel.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true})
-  }, [celebrating, waiting, stamped])
+    panel.querySelector<HTMLButtonElement>(solo && !hall ? '[data-hall]' : 'button')?.focus({preventScroll:true})
+  }, [celebrating, waiting, stamped, solo, hall])
 
   useEffect(() => {
     if (player && !effect && player.outcome !== 'BANKRUPT') sound('finish')
@@ -86,31 +90,29 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     return () => { active = false }
   }, [game, user, attempt, board.seat, multi])
 
-  return <dialog className={stamped ? 'bankruptcy' : waiting ? 'closing-pending' : 'closing-bell'}
-    ref={dialog} aria-labelledby="closing-title"
-    lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); if (stamped) onContinue(); else onExit() }}
+  return <dialog className={stamped ? 'bankruptcy' : waiting ? 'closing-pending' : solo ? 'rank-dialog' : 'closing-bell'}
+    ref={dialog} aria-labelledby={hall ? "hall-title" : "closing-title"}
+    lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); if (stamped) onContinue(); else if (hall) showHall(false); else onExit() }}
     onKeyDown={event => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault()
-      if (stamped || waiting) return
+      if (stamped || waiting || hall) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       sound()
-      dialog.current?.querySelectorAll<HTMLButtonElement>('nav button')[event.key === 'ArrowLeft' ? 0 : 1]?.focus()
+      const buttons = Array.from(dialog.current!.querySelectorAll<HTMLButtonElement>('nav button'))
+      const index = buttons.findIndex(button => button === document.activeElement)
+      buttons[(index + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length]?.focus()
     }}>
     {stamped ? <Bankruptcy asset={player.asset} english={english} onContinue={onContinue} />
       : waiting ? <span id="closing-title" role="status">{english ? 'Checking result…' : '결과 확인 중...'}</span>
+      : solo && !celebrating ? <RankingStage>
+        <SoloSettlement gameId={game.gameId} player={player} member={user?.type === 'USER'} unsaved={unsaved}
+          hall={hall} showHall={showHall} onExit={onExit} onReplay={onReplay}>
+          <ClosingTitle english={english} solo />
+        </SoloSettlement>
+      </RankingStage>
       : <>
-    <header>
-      <h2 id="closing-title">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" shapeRendering="crispEdges">
-          <path d="M9 1h2v2h2v1h2v2h1v6h1v2h1v2H2v-2h1v-2h1V6h1V4h2V3h2zM8 17h4v2H8z" />
-          <path fill="#fff3c6" d="M6 6h2V5h2v2H8v5H6zM1 3h2v2H1zM0 6h2v3H0zM17 3h2v2h-2zM18 6h2v3h-2z" />
-          <path fill="#c78143" d="M4 13h12v1H4z" />
-        </svg>
-        {english ? 'Market closed' : '장 마감'}
-      </h2>
-      <span>1997 – 2006&emsp;{english ? '10 turns' : '10턴 완료'}</span>
-    </header>
+    <ClosingTitle english={english} />
     <div className="closing-owner">
       <bdi>{player?.nickname ?? user?.nickname ?? (english ? 'Preview' : '미리보기')}</bdi>
       {player ? <span data-outcome={player.outcome}>{outcomeLabel(player.outcome, english)}{multi && (english ? ' · Rank ' + player.rank : ' · ' + player.rank + '위')}</span>
@@ -167,4 +169,20 @@ function MarketReview({data,board,en}:{data:Reveal,board:Board,en:boolean}) {
       <b data-genuine={r.genuine}>{r.genuine ? en ? 'True' : '사실' : en ? 'False' : '거짓'}</b>
     </li>)}</ol>
   </section>
+}
+
+function ClosingTitle({english,solo}:{english:boolean,solo?:boolean}) {
+  return (
+    <header>
+      <h2 id="closing-title">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" shapeRendering="crispEdges">
+          <path d="M9 1h2v2h2v1h2v2h1v6h1v2h1v2H2v-2h1v-2h1V6h1V4h2V3h2zM8 17h4v2H8z" />
+          <path fill="#fff3c6" d="M6 6h2V5h2v2H8v5H6zM1 3h2v2H1zM0 6h2v3H0zM17 3h2v2h-2zM18 6h2v3h-2z" />
+          <path fill="#c78143" d="M4 13h12v1H4z" />
+        </svg>
+        {solo ? english ? 'Final results' : '최종 결산' : english ? 'Market closed' : '장 마감'}
+      </h2>
+      <span>1997 – 2006&emsp;{english ? '10 turns' : '10턴 완료'}</span>
+    </header>
+  )
 }

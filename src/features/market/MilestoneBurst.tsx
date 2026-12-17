@@ -4,12 +4,12 @@ import { useMenuSound } from '../../hooks/useMenuSound'
 import './MilestoneBurst.css'
 
 // 1280×720 게임 화면의 절반 해상도에 그려 불꽃과 반짝임의 픽셀 크기를 맞춘다.
-function fireworks(canvas: HTMLCanvasElement) {
+function fireworks(canvas: HTMLCanvasElement, record: boolean) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const colors = ['#fff4ab','#ff7346','#ffbb49','#acffed']
-  const stars = [[165,158,8],[205,194,5],[272,140,5],[368,199,7],[474,80,7],[453,169,5],[96,148,3],[528,189,3]]
-  const bursts = [[26,113,46,28,0],[615,108,49,27,.09],[611,219,21,14,.32],[25,236,18,13,.4]]
+  const stars = record ? [] : [[165,158,8],[205,194,5],[272,140,5],[368,199,7],[474,80,7],[453,169,5],[96,148,3],[528,189,3]]
+  const bursts = record ? [[63,125,42,31,0],[559,63,33,29,.12],[84,60,16,18,.33]] : [[26,113,46,28,0],[615,108,49,27,.09],[611,219,21,14,.32],[25,236,18,13,.4]]
   const start = performance.now()
   let frame = 0
   const paint = (time: number) => {
@@ -49,18 +49,21 @@ function fireworks(canvas: HTMLCanvasElement) {
   return () => cancelAnimationFrame(frame)
 }
 
-export default function MilestoneBurst() {
+export function Fireworks({record = false}:{record?:boolean}) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return fireworks(canvas.current!, record)
+  }, [record])
+  return <canvas ref={canvas} width="640" height="360" aria-hidden="true" />
+}
+
+export default function MilestoneBurst() {
   const english = useMenuSettings(s => s.english)
   const sound = useMenuSound()
   const title = english ? '100M KRW!' : '1억 돌파!'
   useEffect(() => {
     const frame = requestAnimationFrame(() => sound('milestone'))
-    const stop = matchMedia('(prefers-reduced-motion: reduce)').matches ? undefined : fireworks(canvas.current!)
-    return () => {
-      cancelAnimationFrame(frame)
-      stop?.()
-    }
+    return () => cancelAnimationFrame(frame)
   }, [sound])
 
   return <section role="status" className="milestone-burst">
@@ -73,6 +76,6 @@ export default function MilestoneBurst() {
       <span aria-hidden="true">{title}</span>
       <span>{title}</span>
     </span>
-    <canvas ref={canvas} width="640" height="360" aria-hidden="true" />
+    <Fireworks />
   </section>
 }
