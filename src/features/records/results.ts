@@ -56,7 +56,7 @@ export async function soloResult(gameId:string, seat?:number) {
 // 손님은 현재 브라우저에서만 조회한다. 닉네임·쿠키·토큰은 저장하지 않는다.
 function key(user: Identity, mode: Mode) {
   if (user.type !== 'GUEST' || !user.id) throw new Error('Guest identity required')
-  return 'if1997-recent-v1:' + user.id + ':' + mode
+  return 'if1997-recent-v2:' + user.id + ':' + mode
 }
 
 export function guestStats(user: Identity, mode: Mode): Stats {

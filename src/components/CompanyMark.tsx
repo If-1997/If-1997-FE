@@ -34,6 +34,21 @@ const marks: Record<string, [string, ReactNode]> = {
     <path d="M3 6h10v7h-1v1H4v-1H3z" />
     <path fill="#19864b" d="M5 8h2v1h1V8h1V7h3v2h-1v1h-1v1H9v2H8v-2H6v-1H5z" />
   </>],
+  금별화학: ['#834080', <>
+    <path d="M5 2h6v2h-1v3h1v2h1v1h1v2h1v2H2v-2h1v-2h1V9h1V7h1V4H5z" />
+    <path fill="#401e62" d="M7 4h2v4h1v1H6V8h1z" />
+    <path fill="#f8b355" d="M5 10h6v1h1v2H4v-2h1zM2 4h2v2H2zM12 6h2v2h-2z" />
+  </>],
+  한별조선: ['#19477e', <>
+    <path fill="#ff9954" d="M7 2h2v3H7zM4 5h8v3H4z" />
+    <path d="M5 4h6v1H5zM3 7h10v1h2v2h-1v1h-1v1H3v-1H2v-1H1V8h2z" />
+    <path fill="#24578a" d="M5 8h2v2H5zM9 8h2v2H9z" />
+    <path fill="#6deaff" d="M1 13h3v-1h3v1h3v-1h3v1h2v1H1z" />
+  </>],
+  새별증권: ['#8f2c30', <>
+    <path fill="#ffb657" d="M2 11h3v3H2zM7 9h3v5H7zM12 7h2v7h-2z" />
+    <path d="M1 8h2V6h2V4h2v2h2V4h2V3h-1V2h4v4h-1V5h-2v2H9v1H7V6H5v2H3v2H1z" />
+  </>],
 }
 
 export default function CompanyMark({ name }: { name: string }) {

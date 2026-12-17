@@ -21,10 +21,10 @@ test('함께 하기 공동 1등과 좌석 순서를 유지하고 같은 이름�
 })
 
 test('장 마감 손익은 원 단위로 표시하고 수익과 손실을 구분한다', () => {
-  assert.equal(signedProfit(10_252_450), '+252,450')
-  assert.equal(signedProfit(10_000_000), '0')
-  assert.equal(signedProfit(9_999_999), '-1')
-  assert.equal(signedProfit(0), '-10,000,000')
+  assert.equal(signedProfit(50_252_450), '+252,450')
+  assert.equal(signedProfit(50_000_000), '0')
+  assert.equal(signedProfit(49_999_999), '-1')
+  assert.equal(signedProfit(0), '-50,000,000')
 })
 
 test('이번 판의 혼자 하기 결과만 받는다', async t => {
@@ -44,7 +44,9 @@ test('이번 판의 혼자 하기 결과만 받는다', async t => {
 
 test('손님 ID와 모드별로 최근 10판과 최고 기록을 분리하고 중복 마감을 한 번만 저장한다', t => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-  const data = new Map()
+  const oldKey = 'if1997-recent-v1:guest-1:SINGLE'
+  const old = JSON.stringify({ plays: 4, wins: 2, bestAsset: 90_000_000, recent: [] })
+  const data = new Map([[oldKey, old]])
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
     getItem: key => data.get(key), setItem: (key, value) => data.set(key, value),
   } })
@@ -52,6 +54,7 @@ test('손님 ID와 모드별로 최근 10판과 최고 기록을 분리하고 �
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor)
     else Reflect.deleteProperty(globalThis, 'localStorage')
   })
+  assert.equal(guestStats(guest, 'SINGLE').plays, 0)
   const first = { gameId: 'game-0', rank: 1, asset: 12_000_000 }
   saveGuestGame(guest, 'SINGLE', first)
   saveGuestGame(guest, 'SINGLE', { ...first, outcome: 'SURVIVED' })
@@ -61,6 +64,7 @@ test('손님 ID와 모드별로 최근 10판과 최고 기록을 분리하고 �
     saveGuestGame(guest, 'SINGLE', { gameId: 'game-' + i, rank: 1, asset: 9_000_000 })
   }
   const stats = guestStats(guest, 'SINGLE')
+  assert.equal(data.get(oldKey), old)
   assert.equal(stats.plays, 11)
   assert.equal(stats.bestAsset, first.asset)
   assert.equal(stats.recent.length, 10)

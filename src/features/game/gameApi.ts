@@ -1,9 +1,9 @@
 import { api, RequestError } from '../../api/client.ts'
 import type { Identity } from '../auth/authApi.ts'
-import type { Bar, ChatLine, Participant, Standings } from './types'
+import type { Bar, ChatLine, NewsArticle, Participant, Standings } from './types'
 
 export type Portfolio = {totalAsset:number, valuation:number, cash:number, holdings:Record<string,number>, emergencySellsLeft?:number}
-export type News = {turn:number, news:{headline:string}[], startPrices:Record<string,number>}
+export type News = {turn:number, news:NewsArticle[], startPrices:Record<string,number>}
 export type Phase = {phase:'NEWS'|'TRADING'|'PLAYBACK', turn:number, endsAt:number|null}
 export type Candle = {turn:number, week:number, companies:Record<string, Omit<Bar,'turn'|'week'>>}
 type Snapshot = {

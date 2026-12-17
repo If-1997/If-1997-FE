@@ -48,7 +48,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
   let rumorTurn = 0
   const board:Board = {
     phase:'NEWS', turn:1, week:0, seconds:null, cash:0, valuation:0, total:0,
-    seat, speed:multi ? undefined : 1, stocks:[], headlines:[], rumor:'', message:'',
+    seat, speed:multi ? undefined : 1, stocks:[], articles:[], rumor:'', message:'',
     table:multi ? {participants:[], hostSeat:0, readySeats:[], messages:[]} : undefined,
   }
   const send = () => {
@@ -200,7 +200,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     } else if (type === 'NEWS_PUBLISHED') {
       const {turn, news, startPrices} = payload as News
       newsTurn = turn
-      board.headlines = news.map(item=>item.headline)
+      board.articles = news.map(({headline, body}) => ({headline, body}))
       initial = startPrices
       board.stocks = companies.map(({code,name,sector:key,debtLevel,exportLevel},i) => ({
         code, name, sector:sector[key], debt:level[debtLevel], exports:level[exportLevel],

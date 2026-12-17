@@ -1,4 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { preload } from 'react-dom'
+import newspaper from '../assets/images/market-news.webp'
+import pager from '../assets/images/market-pager.webp'
 import type { Identity } from '../features/auth/authApi'
 import type { Board } from '../features/game/types'
 import ClosingBell from '../features/records/ClosingBell'
@@ -28,6 +31,9 @@ export function GameStatus({message,onBack}:{message:string,onBack:()=>void}) {
 export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:back,onReplay,onConflict}: {
   user: Identity, seat?:number, intro?:boolean, restoringSolo?:boolean, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
 }) {
+  // 서버 상태를 기다리는 동안 첫 뉴스와 삐삐의 배경을 준비한다.
+  preload(newspaper, { as: 'image' })
+  preload(pager, { as: 'image' })
   const conflict = useEffectEvent(() => onConflict?.())
   const sound = useMenuSound()
   const t = useMarketText()

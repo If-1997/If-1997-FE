@@ -75,7 +75,8 @@ test('복구 중·복구 후 개인 자산을 같은 주봉에 맞추고 늦은 
   assert.deepEqual(board.finishedGame, { gameId: user.gameId, asset: 1700, rank: 1 })
 })
 
-async function connectedGame(t, mode, onRequest, restore, portfolio) {
+async function connectedGame(t, mode, onRequest, restore, portfolio,
+  companies = [{code:'TAESAN', name:'태산건설', sector:'CONSTRUCTION'}]) {
   const original = { window: globalThis.window, location: globalThis.location, WebSocket, fetch }
   let socket, session, board
   const sent = []
@@ -109,7 +110,7 @@ async function connectedGame(t, mode, onRequest, restore, portfolio) {
     ledger: { cash: 500, holdings: {}, valuation: 0, totalAsset: 500 },
   }
   globalThis.fetch = async (url, options) => {
-    if (url === '/api/companies') return Response.json([{code:'TAESAN', name:'태산건설', sector:'CONSTRUCTION'}])
+    if (url === '/api/companies') return Response.json(companies)
     if (url === '/api/games/game/state') return board && restore ? restore(snapshot) : Response.json(snapshot)
     if (url === '/api/games/game/portfolio') return portfolio ? portfolio() : Response.json(snapshot.ledger)
     return onRequest(url, JSON.parse(options.body), receive, snapshot)
@@ -323,13 +324,33 @@ test('방과 개인 알림의 순번을 각각 확인하고 멀티 준비 상태
 test('혼자 하기는 뉴스 대기 화면 없이 다음 턴의 거래 화면에 뉴스와 삐삐를 함께 표시한다', async t => {
   const game = await connectedGame(t, 'SINGLE')
   game.receive(21, 'PHASE_CHANGED', {turn: 2, phase: 'NEWS', endsAt: null})
-  game.receive(22, 'NEWS_PUBLISHED', {turn: 2, news: [{headline: '올해의 소식'}], startPrices: {}})
+  game.receive(22, 'NEWS_PUBLISHED', {turn: 2, news: [{headline: '올해의 소식', body: '본문'}, {headline: '다음 기사'}], startPrices: {}})
   game.receive(23, 'RUMOR_RECEIVED', {turn: 2, text: '올해의 소문'})
   assert.equal(game.board.phase, 'PLAYBACK')
   game.receive(24, 'PHASE_CHANGED', {turn: 2, phase: 'TRADING', endsAt: null})
   assert.deepEqual([game.board.turn, game.board.phase, game.board.seconds], [2, 'TRADING', null])
-  assert.deepEqual(game.board.headlines, ['올해의 소식'])
+  assert.deepEqual(game.board.articles, [{headline: '올해의 소식', body: '본문'}, {headline: '다음 기사', body: undefined}])
   assert.equal(game.board.rumor, '올해의 소문')
+})
+
+test('9종목과 세 기사를 서버 순서대로 표시하고 공개된 제목·본문만 전달한다', async t => {
+  const companies = [
+    ...Array.from({length:6}, (_, i) => ({code:'TEST'+i, name:'기업'+i, sector:'CONSTRUCTION'})),
+    {code:'GEUMBYEOL', name:'금별화학', sector:'CHEMICALS'},
+    {code:'HANBYEOL', name:'한별조선', sector:'SHIPBUILDING'},
+    {code:'SAEBYEOL', name:'새별증권', sector:'SECURITIES'},
+  ]
+  const game = await connectedGame(t, 'MULTI', undefined, undefined, undefined, companies)
+  const articles = [1,2,3].map(n => ({headline:'제목 '+n, body:'본문 '+n}))
+  game.receive(21, 'PHASE_CHANGED', {turn:2, phase:'NEWS', endsAt:16000})
+  game.receive(22, 'NEWS_PUBLISHED', {
+    turn:2, news:articles.map(item => ({...item, id:'unused'})),
+    startPrices:Object.fromEntries(companies.map((company,i) => [company.code, 100 + i])),
+  })
+  assert.deepEqual(game.board.articles, articles)
+  assert.equal(game.board.stocks.length, 9)
+  assert.deepEqual(game.board.stocks.slice(6).map(s => [s.name, s.sector, s.price]),
+    [['금별화학','화학',106], ['한별조선','조선',107], ['새별증권','증권',108]])
 })
 
 test('함께 하기는 뉴스 확인 시간과 거래 시작을 구분한다', async t => {
@@ -403,7 +424,7 @@ for (const mode of ['SINGLE','MULTI']) {
       snapshot.loop.phase = 'PLAYBACK'
       snapshot.seq = 22
       snapshot.market.news = Array.from({length:10}, (_,i) => ({
-        turn:i+1, news:[{headline:'연도 '+(i+1)}], startPrices:{TAESAN:100},
+        turn:i+1, news:[{headline:'연도 '+(i+1),body:'기사 '+(i+1)}], startPrices:{TAESAN:100},
       }))
       snapshot.market.revealedCandles = Array.from({length:519}, (_,i) => ({
         ...candle(i%52+1), turn:Math.floor(i/52)+1,
@@ -417,6 +438,6 @@ for (const mode of ['SINGLE','MULTI']) {
     const bars = game.board.stocks[0].bars
     assert.equal(bars.length,520)
     assert.deepEqual([bars[0].turn,bars[0].week,bars.at(-1).turn,bars.at(-1).week],[1,1,10,52])
-    assert.deepEqual(game.board.headlines,['연도 10'])
+    assert.deepEqual(game.board.articles,[{headline:'연도 10',body:'기사 10'}])
   })
 }
