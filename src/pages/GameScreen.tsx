@@ -8,6 +8,7 @@ import ClosingBell from '../features/records/ClosingBell'
 import './MainMenu.css'
 import SoloLoading from '../features/game/SoloLoading'
 import { assetMilestone } from '../features/market/assetMilestone'
+import { observeMarketScale } from '../features/market/marketScale'
 import MarketBoard from '../features/market/MarketBoard'
 import { gameSession } from '../features/game/gameSession'
 import { useMenuSound } from '../hooks/useMenuSound'
@@ -71,14 +72,7 @@ export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:b
   }, [effect, milestone])
 
   useEffect(() => {
-    const root = container.current!
-    const resize = () => {
-      const ratio = Math.min(root.clientWidth / 1280, root.clientHeight / 720)
-      root.style.setProperty('--market-scale', String(ratio))
-    }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(root)
+    const stopScaling = observeMarketScale(container.current!)
     const connection = gameSession(user, next => {
       if (!next.syncing && next.phase !== 'FINISHED' && milestone.reached(next.gameId, next.total)) {
         showEffect('queued')
@@ -87,7 +81,7 @@ export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:b
     }, fail, conflict, seat)
     session.current = connection
     return () => {
-      observer.disconnect()
+      stopScaling()
       connection.stop()
     }
   }, [user, seat, milestone])

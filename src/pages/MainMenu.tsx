@@ -4,6 +4,7 @@ import './MainMenu.css'
 import { useMenuSettings } from '../hooks/useMenuSettings'
 import { useEscape } from '../hooks/useFullscreen'
 import MenuHeader from '../components/MenuHeader'
+import { HallMenu } from '../features/records/HallOfFame'
 import RecordsPanel from '../features/records/RecordsPanel'
 import HowToPlay from '../components/HowToPlay'
 import SettingsPanel from '../features/settings/SettingsPanel'
@@ -14,13 +15,13 @@ import LobbyPanel from '../features/lobby/LobbyPanel'
 import { RequestError } from '../api/client'
 import { forMode, getIdentity, type Identity } from '../features/auth/authApi'
 
-type Panel = Access | 'guide' | 'records' | 'settings' | 'multi' | 'account'
+type Panel = Access | 'guide' | 'records' | 'hall' | 'settings' | 'multi' | 'account'
 
 function MainMenu() {
   const english = useMenuSettings(state => state.english)
   const choices = english
-    ? ['Solo', 'Multiplayer', 'How to play', 'My records', 'Settings']
-    : ['혼자 하기', '함께 하기', '게임 방법', '내 기록', '환경 설정']
+    ? ['Solo', 'Multiplayer', 'How to play', 'My records', 'Hall of Fame', 'Settings']
+    : ['혼자 하기', '함께 하기', '게임 방법', '내 기록', '명예의 전당', '환경 설정']
   const [query] = useSearchParams()
   const signup = query.get('signup')
   const provider = signup === 'google' || signup === 'naver' ? signup : null
@@ -90,7 +91,7 @@ function MainMenu() {
     sound(true)
     setSelected(index)
     if (index === 0 && user && (user.type === 'USER' || user.roomId)) setLeaving(user)
-    else setPanel((['solo', 'multi', 'guide', 'records', 'settings'] as const)[index])
+    else setPanel((['solo', 'multi', 'guide', 'records', 'hall', 'settings'] as const)[index])
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
@@ -134,12 +135,13 @@ function MainMenu() {
   })
 
   useEffect(() => {
-    if (!panel) return
+    if (!panel || panel === 'hall') return
     document.addEventListener('click', outsidePanel, true)
     return () => document.removeEventListener('click', outsidePanel, true)
   }, [panel])
 
   if (panel === 'guide') return <HowToPlay sound={sound} onBack={backToMenu} />
+  if (panel === 'hall') return <HallMenu onBack={backToMenu} />
   if (panel === 'records') return <RecordsPanel onBack={backToMenu} onLogin={() => setPanel('login')} />
   if (panel === 'settings') return <SettingsPanel sound={sound} onBack={backToMenu} />
   if (panel === 'account') return <MemberPanel ref={memberPanel}
@@ -167,11 +169,11 @@ function MainMenu() {
           {user.type === 'USER' ? (english ? 'Member' : '회원') : (english ? 'Guest' : '손님')}
           <bdi title={user.nickname}>{user.nickname}</bdi>
         </>}
-        <button ref={b => { buttons.current[5] = b }} onClick={() => {
+        <button ref={b => { buttons.current[choices.length] = b }} onClick={() => {
           sound(true)
           setPanel(user?.type === 'USER' ? 'account' : 'login')
         }}>{user?.type === 'USER' ? english ? 'My account' : '내 계정' : english ? 'Sign in' : '로그인'}</button>
-        {user && <button ref={b => { buttons.current[6] = b }}
+        {user && <button ref={b => { buttons.current[choices.length + 1] = b }}
           onClick={() => setPanel('logout')}>{english ? 'Sign out' : '로그아웃'}</button>}
       </div>
       <div className="main-menu__choices">
