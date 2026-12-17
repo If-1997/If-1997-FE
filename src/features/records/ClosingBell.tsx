@@ -9,6 +9,7 @@ import './ClosingBell.css'
 import Bankruptcy from './Bankruptcy'
 import SoloSettlement from './SoloSettlement'
 import { RankingStage } from './RankingStage'
+import Podium from './Podium'
 
 type Props = {
   board: Board
@@ -29,6 +30,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   const [reveal, setReveal] = useState<Reveal>()
   const [hall, showHall] = useState(false)
   const [review, showReview] = useState(false)
+  const [awarded, finishAwards] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [failed, setFailed] = useState(false)
   const [unsaved, setUnsaved] = useState(false)
   const [attempt, retry] = useState(0)
@@ -44,6 +46,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   const waiting = Boolean(user && game && !player && !failed)
   // 마지막 주 돌파 연출 중에도 아래의 결과 조회와 손님 기록 저장은 진행한다.
   const celebrating = effect === 'milestone'
+  const podium = multi && player && !stamped && !celebrating && !review
   useLayoutEffect(() => {
     if (celebrating) return
     const panel = dialog.current!
@@ -55,11 +58,11 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     if (celebrating || waiting) return
     const panel = dialog.current!
     panel.querySelector<HTMLButtonElement>(solo && !hall ? '[data-hall]' : 'button')?.focus({preventScroll:true})
-  }, [celebrating, waiting, stamped, solo, hall])
+  }, [celebrating, waiting, stamped, solo, hall, review, awarded])
 
   useEffect(() => {
-    if (player && !effect && player.outcome !== 'BANKRUPT') sound('finish')
-  }, [player, effect, sound])
+    if (!multi && player && !effect && player.outcome !== 'BANKRUPT') sound('finish')
+  }, [multi, player, effect, sound])
 
   useEffect(() => {
     if (!game || !user) return
@@ -90,11 +93,18 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     return () => { active = false }
   }, [game, user, attempt, board.seat, multi])
 
-  return <dialog className={stamped ? 'bankruptcy' : waiting ? 'closing-pending' : solo ? 'rank-dialog' : 'closing-bell'}
+  return <dialog className={stamped ? 'bankruptcy' : waiting ? 'closing-pending' : solo || podium ? 'rank-dialog' : 'closing-bell'}
     ref={dialog} aria-labelledby={hall ? "hall-title" : "closing-title"}
-    lang={english ? 'en' : 'ko'} onCancel={event => { event.preventDefault(); if (stamped) onContinue(); else if (hall) showHall(false); else onExit() }}
+    lang={english ? 'en' : 'ko'} onCancel={event => {
+      event.preventDefault()
+      if (stamped) onContinue()
+      else if (hall) showHall(false)
+      else if (podium && !awarded) finishAwards(true)
+      else if (review) showReview(false)
+      else onExit()
+    }}
     onKeyDown={event => {
-      if (event.key === 'Enter' && event.repeat) event.preventDefault()
+      if ((event.key === 'Enter' || event.key === 'Escape') && event.repeat) event.preventDefault()
       if (stamped || waiting || hall) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
@@ -105,6 +115,11 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     }}>
     {stamped ? <Bankruptcy asset={player.asset} english={english} onContinue={onContinue} />
       : waiting ? <span id="closing-title" role="status">{english ? 'Checking result…' : '결과 확인 중...'}</span>
+      : podium ? <RankingStage>
+        <Podium standings={standings} player={player} english={english} awarded={awarded}
+          finishAwards={finishAwards} unsaved={unsaved} onExit={onExit}
+          onReview={reveal ? () => showReview(true) : undefined} />
+      </RankingStage>
       : solo && !celebrating ? <RankingStage>
         <SoloSettlement gameId={game.gameId} player={player} member={user?.type === 'USER'} unsaved={unsaved}
           hall={hall} showHall={showHall} onExit={onExit} onReplay={onReplay}>
@@ -127,17 +142,10 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
         {total !== undefined && <>{signedProfit(total)}{won}&emsp;({rate})</>}
       </span>
     </div>
-    {multi && standings.length > 0 ? <ol className="final-standings" aria-label={english ? 'Final standings' : '최종 순위'}>
-      {standings.map(row => <li key={row.seat} data-self={row.seat === board.seat}>
-        <span>{english ? '#'+row.rank : row.rank+'위'}</span>
-        <bdi title={row.nickname}>{row.nickname}</bdi>
-        <span>{outcomeLabel(row.outcome,english)}</span>
-        <span>{money(row.asset)}{won}</span>
-      </li>)}
-    </ol> : <dl>
+    <dl>
       <dt>{english ? 'Starting assets' : '시작 자산'}</dt><dd>{money(startingCash)}{won}</dd>
       <dt>{english ? 'Final cash' : '보유 현금'}</dt><dd>{money(board.cash)}{won}</dd>
-    </dl>}
+    </dl>
     </>}
     {unsaved && <small role="status">{english ? 'Could not save on this browser.' : '이 브라우저에 기록을 저장하지 못했어요.'}</small>}
     <nav className="solo-actions">
