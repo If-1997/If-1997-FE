@@ -1,13 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { moveSelection } from '../../utils/menuKeys'
+import CapacityPicker from './CapacityPicker'
 import RoomChat from '../chat/RoomChat'
 import type { ChatLine } from '../game/types'
 import MenuHeader from '../../components/MenuHeader'
 import { RequestError } from '../../api/client'
 import type { Identity } from '../auth/authApi'
 import {
-  canStart, capacities, createRoom, getRoom, joinRoom, leaveLobby, lobbySeats, mySeat, previewRoom,
+  canStart, createRoom, getRoom, joinRoom, leaveLobby, lobbySeats, mySeat, previewRoom,
   setCapacity, setLobbyReady, startGame, type Lobby, type Preview,
 } from './roomApi'
 import { roomEvents } from '../../api/websocket'
@@ -15,7 +16,7 @@ import { useMenuSettings } from '../../hooks/useMenuSettings'
 
 const validCode = /^[A-HJKMNP-Z2-9]{6}$/
 type Props = {
-  ref: Ref<{ back: () => void }>
+  ref: Ref<{ back: (source:'outside'|'back') => void }>
   user: Identity | null | undefined
   invite: string
   onBack: () => void
@@ -56,6 +57,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   const [retry,reconnect] = useState(0)
   const channel = useRef<ReturnType<typeof roomEvents> | null>(null)
   const leaving = useRef(false)
+  const exitDialog = useRef<HTMLDialogElement>(null)
   const seatRequest = useRef<{roomId:string, result:Promise<number>} | null>(null)
   const roomId = created || (user?.mode === 'MULTI' ? user.roomId : null)
   const me = room?.participants.find(p => p.seat === room.seat)
@@ -172,7 +174,14 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     }
   }, [roomId,navigate,retry,resumingGame])
 
-  async function back() {
+  function back(source:'outside'|'back') {
+    if (busy || leaving.current) return
+    if (!roomId || !user || problem === 'ROOM_NOT_FOUND') return onBack()
+    if (source === 'back') exitDialog.current?.showModal()
+  }
+
+  async function leave() {
+    exitDialog.current?.close()
     if (busy || leaving.current) return
     if (!roomId || !user || problem === 'ROOM_NOT_FOUND') return onBack()
     leaving.current = true
@@ -259,7 +268,8 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
 
   return <div className="title-screen__display">
     <section className="main-menu access" aria-labelledby="menu-heading" onKeyDown={event => {
-      if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && roomId)) return
+      if (event.target instanceof Element && event.target.closest('dialog')) return
+      if (event.target instanceof HTMLInputElement && roomId) return
       moveSelection(event)
     }}>
       <MenuHeader>{roomId ? en ? 'Lobby' : '대기실' : en ? 'Multiplayer' : '함께 하기'}</MenuHeader>
@@ -270,13 +280,11 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
               <button title={en ? 'Copy code' : '초대 코드 복사'} onClick={() => copyInvite(room.inviteCode)}>
                 <span>{en ? 'Code' : '초대 코드'}</span> {room.inviteCode}
               </button>
-              <label className="lobby-size">
+              <div className="lobby-size">
                 {en ? 'Players' : '인원'} {room.participants.length} /
-                {host ? <select aria-label={en ? 'Room capacity' : '방 정원'} value={room.maxPlayers} disabled={!synced || busy}
-                  onChange={e => void updateLobby(Number(e.target.value))}>
-                  {capacities.map(n => <option key={n} value={n} disabled={n < room.participants.length}>{n}</option>)}
-                </select> : room.maxPlayers}
-              </label>
+                {host ? <CapacityPicker value={room.maxPlayers} players={room.participants.length}
+                  disabled={!synced || busy} onChange={n => void updateLobby(n)} /> : room.maxPlayers}
+              </div>
               <button onClick={() => copyInvite(location.origin+'/join/'+room.inviteCode)}>
                 {copied ? en ? 'Copied' : '복사 완료' : en ? 'Copy link' : '초대 링크 복사'}
               </button>
@@ -312,12 +320,9 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
             </div>
           </> : user?.mode === 'SINGLE' ? <p>{en ? 'Finish your solo game first.' : '진행 중인 혼자 하기 게임을 먼저 끝내 주세요.'}</p> : <>
             <div className="lobby-create">
-              <label className="lobby-size">{en ? 'Capacity' : '방 정원'}
-                <select value={capacity ?? ''} disabled={busy} onChange={e => chooseCapacity(Number(e.target.value))}>
-                  <option value="" disabled>{en ? 'Select' : '인원 선택'}</option>
-                  {capacities.map(n => <option key={n} value={n}>{n}{en ? '' : '명'}</option>)}
-                </select>
-              </label>
+              <div className="lobby-size">{en ? 'Capacity' : '방 정원'}
+                <CapacityPicker value={capacity} disabled={busy} onChange={chooseCapacity} />
+              </div>
               <button className="access-option" disabled={busy || !capacity} onClick={() => action('create')}>
                 {en ? 'Create room' : '방 만들기'} {user?.type !== 'USER' && (en ? '· Members only' : '· 회원 전용')}
               </button>
@@ -334,11 +339,20 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
           </>}
       </div>
       <div className="access-foot">
-        <button disabled={busy} onClick={back}><kbd>ESC</kbd>{en ? 'Back' : '돌아가기'}</button>
+        <button disabled={busy} onClick={() => back('back')}><kbd>ESC</kbd>{en ? 'Back' : '돌아가기'}</button>
         {alert && <span role="alert">{errors[alert]?.[en ? 1 : 0] ?? (en ? 'Connection failed.' : '연결을 확인해 주세요.')}</span>}
         {roomId && problem === 'FAILED' && <button onClick={() => reconnect(n => n+1)}>{en ? 'Retry' : '재접속'}</button>}
-        {roomId && <button disabled={busy} onClick={back}>{en ? 'Leave' : '방 나가기'}</button>}
+        {roomId && <button disabled={busy} onClick={() => back('back')}>{en ? 'Leave' : '방 나가기'}</button>}
       </div>
+      {roomId && user && problem !== 'ROOM_NOT_FOUND' &&
+        <dialog ref={exitDialog} className="lobby-dialog lobby-exit" aria-labelledby="lobby-exit-title"
+          closedby="any" onKeyDown={event => moveSelection(event,true)}>
+          <h2 id="lobby-exit-title">{en ? 'Leave this room?' : '정말 나가시겠습니까?'}</h2>
+          <div>
+            <button onClick={() => exitDialog.current?.close()}>{en ? 'No' : '아니오'}</button>
+            <button disabled={busy} onClick={leave}>{en ? 'Yes' : '예'}</button>
+          </div>
+        </dialog>}
     </section>
   </div>
 }

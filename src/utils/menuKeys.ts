@@ -8,6 +8,7 @@ export function moveSelection(event: KeyboardEvent<HTMLElement>, horizontal = fa
   if (!next && !previous) return
   event.preventDefault()
   const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled')]
+    .filter(control => !control.closest('dialog:not([open])'))
   const current = controls.indexOf(document.activeElement as HTMLElement)
   controls[(current + (next ? 1 : -1) + controls.length) % controls.length]?.focus()
 }
