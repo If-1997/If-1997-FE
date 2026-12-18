@@ -480,3 +480,53 @@ button.market-row > .market-meta:last-child {font-size:23px}
   .market[data-speed="2"] .market-tick {animation-duration:180ms}
   .market[data-speed="2"] dialog[open], .market[data-speed="2"] dialog[open]::backdrop {animation-duration:70ms}
 }
+
+/* 상장폐지 공시. 가격과 보유 수량은 그대로 두고 등락률 자리에 도장을 남긴다. */
+.market .market-delisted {
+  display:inline-block;
+  justify-self:center;
+  color:#fff3d0;
+  background:#881e29;
+  border:2px solid currentColor;
+  box-shadow:0 0 0 2px #881e29;
+  padding:3px 7px;
+  font-size:18px;
+  line-height:1.1;
+  letter-spacing:1px;
+}
+.market:has(.delisting-notice) header > :is(h1, h1 + span) {visibility:hidden}
+.market .delisting-notice {
+  display:block;
+  position:absolute;
+  z-index:4;
+  pointer-events:none;
+  left:26px;
+  top:12px;
+  width:338px;
+  white-space:normal;
+  text-align:center;
+  color:#fff3d0;
+  background:#141c34;
+  border:2px solid #ffdc91;
+  box-shadow:0 0 0 4px #141c34, 0 8px 0 #070c1fbf;
+  padding:12px;
+  font-size:24px;
+}
+.market-bulletin .delisting-notice {
+  left:-137px;
+  top:28px;
+  width:130px;
+  padding:12px 4px;
+  font-size:18px;
+}
+.market-bulletin .delisting-notice .market-delisted {margin:0 0 10px; font-size:18px}
+.delisting-notice .market-delisted {margin-right:16px; font-size:22px; transform:rotate(-5deg)}
+@media (prefers-reduced-motion:no-preference) {
+  .delisting-notice .market-delisted {animation:delist-stamp .32s steps(6) both}
+  .market .delisting-notice {animation:delist-out .2s 1.65s both}
+}
+@keyframes delist-stamp {
+  from {transform:scale(1.65) rotate(-12deg); opacity:0}
+  70% {transform:scale(.91) rotate(-4deg); opacity:1}
+}
+@keyframes delist-out {to {opacity:0}}

@@ -441,3 +441,49 @@ for (const mode of ['SINGLE','MULTI']) {
     assert.deepEqual(game.board.articles,[{headline:'연도 10',body:'기사 10'}])
   })
 }
+
+for (const mode of ['SINGLE', 'MULTI']) {
+  test(mode+' 상장폐지는 공개 시 한 번만 알리고 다음 턴에도 주문을 받지 않는다', async t => {
+    const game = await connectedGame(t, mode)
+    game.receive(21,'PHASE_CHANGED',{turn:1,phase:'PLAYBACK',endsAt:null})
+    game.receive(22,'CANDLE',candle(1))
+    assert.ok(!game.board.stocks[0].defaulted)
+    const event = {companyCode:'TAESAN', turn:1, week:1}
+    game.receive(23,'COMPANY_DEFAULTED',event)
+    game.receive(24,'COMPANY_DEFAULTED',event)
+    assert.deepEqual(game.board.newlyDefaulted,['태산건설'])
+    assert.equal(game.board.stocks[0].defaulted,true)
+    if (mode === 'MULTI') await assert.rejects(game.session.emergencySell(0), /COMPANY_DEFAULTED/)
+    game.receive(25,'PHASE_CHANGED',{turn:2,phase:'NEWS',endsAt:null})
+    game.receive(26,'NEWS_PUBLISHED',{turn:2,news:[],startPrices:{TAESAN:0}})
+    game.receive(27,'PHASE_CHANGED',{turn:2,phase:'TRADING',endsAt:null})
+    assert.equal(game.board.turn,2)
+    assert.deepEqual(game.board.newlyDefaulted,['태산건설'])
+    assert.equal(game.board.stocks[0].defaulted,true)
+    for (const side of ['buy','sell']) assert.equal(game.session.trade({index:0,side,quantity:1}),false)
+  })
+}
+
+test('누락된 상장폐지는 서버 상태로 복구하고 도장 연출은 재생하지 않는다', async t => {
+  const game = await connectedGame(t,'MULTI',undefined,snapshot => {
+    snapshot.seq = 24
+    snapshot.market.defaultedCompanies = ['TAESAN']
+    return Response.json(snapshot)
+  })
+  game.receive(21,'CHAT',{seat:2,text:'hello',sentAt:1000})
+  game.receive(24,'CHAT',{seat:2,text:'hello',sentAt:2000})
+  await t.waitFor(()=>assert.equal(game.board.stocks[0].defaulted,true))
+  assert.equal(game.board.newlyDefaulted,undefined)
+  assert.equal(game.session.trade({index:0,side:'sell',quantity:1}),false)
+})
+
+test('52주차 상장폐지 공시는 장 마감이 즉시 와도 유지하고 시간이 지나면 표시만 남긴다', async t => {
+  const game = await connectedGame(t,'SINGLE')
+  for (let week=1; week<=52; week++) game.receive(20+week,'CANDLE',candle(week))
+  game.receive(73,'COMPANY_DEFAULTED',{companyCode:'TAESAN',turn:1,week:52})
+  game.receive(74,'GAME_FINISHED',{gameId:'game'})
+  assert.equal(game.board.phase,'FINISHED')
+  assert.deepEqual(game.board.newlyDefaulted,['태산건설'])
+  await t.waitFor(()=>assert.equal(game.board.newlyDefaulted,undefined),{timeout:3000})
+  assert.equal(game.board.stocks[0].defaulted,true)
+})
