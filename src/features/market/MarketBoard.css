@@ -453,7 +453,8 @@ button.market-row > .market-meta:last-child {font-size:23px}
 }
 .market-settings::backdrop {background: #04173199}
 .market-settings .title-screen__display {clip-path: none}
-.market-settings .settings {inset: 0; font-size: 4.9cqw}
+/* 메뉴 스캔 효과가 버튼으로 초점을 옮길 때 설정 화면을 밀어 올리지 않게 한다. */
+.market-settings .settings {inset: 0; font-size: 4.9cqw; overflow: clip}
 /* 공통 설정 스타일의 로드 순서와 관계없이 게임 창 기준 크기를 유지한다. */
 .market-settings .settings .settings__list {font-size: 3.56cqw; gap: .52cqw}
 .market-settings .settings .settings__footer {
@@ -478,6 +479,34 @@ button.market-row > .market-meta:last-child {font-size:23px}
 .market-settings .settings__row input {height: .62em}
 .market-settings .menu-music {gap: .4cqw}
 .market-settings .menu-music i {width: .72cqw}
+
+.market-exit {
+  width: 480px;
+  margin: auto;
+  padding: 36px 40px;
+  border: 3px solid #94acf4;
+  box-shadow: 8px 8px #0004;
+  background: #101936;
+  color: #ffe6b2;
+  font: 23px/1.3 'IF97 Menu', 'Apple SD Gothic Neo', sans-serif;
+  text-align: center;
+}
+.market-exit::backdrop {background: #050b21b8}
+.market-exit h2 {margin: 0; font: inherit; font-size: 29px}
+.market-exit p {margin: 14px 0 0; font-size: 19px; line-height: 1.5; color: #b7c9ff; white-space: pre-line}
+.market-exit > div {display: flex; gap: 20px; margin-top: 28px}
+.market-exit button {
+  flex: 1;
+  padding: 10px;
+  font: inherit;
+  background: transparent;
+  border: 2px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+}
+.market-exit button:last-child {color: #ff9797}
+.market-exit button:hover {background: #253357}
+.market-exit button:focus {background: #ffda89; color: #10172f; border-color: #ffda89; outline: none}
 
 .market:lang(en) header strong {font-size: 23px}
 .market:lang(en) .market-row > :nth-child(2) {font-size: 20px}
