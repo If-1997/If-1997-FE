@@ -190,11 +190,19 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
     return () => document.removeEventListener('click', outside, true)
   }, [detail, active, sound])
 
+  function showSettings() {
+    sound('confirm')
+    setSettingsOpen(true)
+    settings.current?.showModal()
+    settings.current?.querySelector<HTMLButtonElement>('button.settings__row')?.focus()
+  }
+
   useEscape(() => {
     if (detail) {
       sound('close')
       expand(false)
-    } else onExit?.()
+    } else if (phase === 'FINISHED') onExit?.()
+    else showSettings()
   })
 
   useEffect(() => {
@@ -280,7 +288,8 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
         if (event.target === event.currentTarget) event.currentTarget.close()
       }}>
       <MusicContext value={music.controls}>
-        <SettingsPanel sound={sound} onBack={() => settings.current?.close()} />
+        <SettingsPanel sound={sound} onBack={() => settings.current?.close()} onExit={onExit}
+          exitNotice={board.table && t('나가도 게임은 계속됩니다. 함께 하기에서 다시 들어올 수 있어요.')} />
       </MusicContext>
     </dialog>
     <main className="market" lang={english ? 'en' : 'ko'} data-scene={palette} data-speed={speed}>
@@ -305,12 +314,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
         </span>
         {speedSwitch}
         <button type="button" className="market-gear" aria-label={settingsLabel} title={settingsLabel}
-          aria-haspopup="dialog" onClick={() => {
-            sound('confirm')
-            setSettingsOpen(true)
-            settings.current?.showModal()
-            settings.current?.querySelector<HTMLButtonElement>('button.settings__row')?.focus()
-          }}>
+          aria-haspopup="dialog" onClick={showSettings}>
           <Icon name="settings" />
         </button>
       </header>

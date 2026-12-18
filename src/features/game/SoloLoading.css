@@ -255,17 +255,6 @@ body:has(.solo-loading) {
   transform: scale(var(--market-scale));
   max-width: none;
 }
-.solo-exit {
-  background: #111d41;
-  color: #fff1c9;
-  border: 2px solid #abbff2;
-  font: 25px 'IF97 Menu', monospace;
-  padding: 24px 42px;
-}
-.solo-exit::backdrop {background: #04173177}
-.solo-exit form {display:flex; justify-content:space-between}
-.solo-exit button {font:inherit; background:none; color:inherit; border:0; cursor:pointer; padding:8px}
-.solo-exit button:is(:hover,:focus-visible) {background:#ffdc87; color:#111932}
 @media (prefers-reduced-motion: no-preference) {
   .solo-market .market {animation:solo-show .5s ease-out}
 }

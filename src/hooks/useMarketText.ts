@@ -29,7 +29,7 @@ const labels: Record<string, string> = {
   '시작가':'Start price', '거래 종료 후 주봉이 한 주씩 공개됩니다.':'Weekly charts begin after you end trading.',
   '첫 주봉 대기 중':'Waiting for the first week', '주봉 차트':'Weekly candles', '주간 종가 차트':'Weekly close',
   시:'Open', 고:'High', 저:'Low', 종:'Close', 최고:'High', 최저:'Low', '주 평균':'w MA',
-  '진행 중인 게임을 나갈까요?':'Leave this game?', 계속하기:'Continue', 나가기:'Exit',
+  계속하기:'Continue', 나가기:'Exit',
   '증권 전산망':'Securities Network', '시장 정보를 받고 있습니다...':'Loading market data...',
   '게임 정보를 확인하고 있습니다...':'Checking game...', '새 게임을 준비하고 있습니다...':'Preparing new game...',
   '게임이 종료되었습니다.':'Game closed.',
