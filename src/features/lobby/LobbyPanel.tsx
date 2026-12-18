@@ -31,7 +31,7 @@ const errors: Record<string,[string,string]> = {
   INVALID_REQUEST:['초대 코드 6자리를 확인해 주세요.', 'Check the six-character code.'],
   ALREADY_IN_ROOM:['참여 중인 방이 있습니다.', 'Already in a room.'],
   GAME_ALREADY_STARTED:['이미 시작한 게임이에요.', 'Game already started.'],
-  ROOM_NOT_FOUND:['방을 찾을 수 없어요.', 'Room not found.'],
+  ROOM_NOT_FOUND:['종료됐거나 존재하지 않는 방입니다.', 'Room closed or not found.'],
   ROOM_FULL:['빈자리가 없어요.', 'Room full.'],
   NOT_ENOUGH_PLAYERS:['두 명부터 시작할 수 있어요.', 'At least two players required.'],
   UNAUTHENTICATED:['로그인 후 다시 입장해 주세요.', 'Sign in again.'],
@@ -66,6 +66,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     setProblem(err instanceof RequestError ? err.message : 'FAILED')
   }
   const info = preview?.code === code ? preview : undefined
+  const expired = info?.problem === 'ROOM_NOT_FOUND'
   const denied = info?.data && (info.data.status !== 'LOBBY' ? 'GAME_ALREADY_STARTED'
     : info.data.playerCount >= info.data.maxPlayers ? 'ROOM_FULL' : '')
   const alert = problem || (!roomId && (denied || info?.problem))
@@ -89,6 +90,15 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     let latest = 0
     let seat: number | undefined
     let reconnectTimer = 0
+    function expiredRoom() {
+      active = false
+      connected = false
+      latest++
+      setRoom(undefined)
+      setSynced(false)
+      setProblem('ROOM_NOT_FOUND')
+      stream.close()
+    }
     const load = async () => {
       if (!connected || leaving.current) return
       const request = ++latest
@@ -115,7 +125,11 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     }
     refresh.current = load
     function reload() {
-      void load().catch(err => { if (active && !leaving.current) error(err) })
+      void load().catch(err => {
+        if (!active || leaving.current) return
+        if (err instanceof RequestError && err.message === 'ROOM_NOT_FOUND') return expiredRoom()
+        error(err)
+      })
     }
     const stream = roomEvents(roomId, event => {
       if (!active || leaving.current) return
@@ -125,7 +139,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
         setMessages(previous => [...previous,line].slice(-50))
         if (line.seat === seat) setChatError(undefined)
       } else if (event.type === 'ERROR') setChatError((event.payload as {code:string}).code)
-      else if (event.type === 'ROOM_CLOSED') setProblem('ROOM_NOT_FOUND')
+      else if (event.type === 'ROOM_CLOSED') expiredRoom()
       else if (['PLAYER_JOINED','PLAYER_LEFT','HOST_CHANGED','PLAYER_CONNECTION','LOBBY_CHANGED'].includes(event.type)) reload()
     }, err => {
       if (!active) return
@@ -133,7 +147,13 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       latest++
       setSynced(false)
       error(err)
-      if (!(err instanceof RequestError)) reconnectTimer = window.setTimeout(() => reconnect(n => n+1),2000)
+      // 참가 직후 게임이 끝나면 새 실시간 연결부터 거절될 수 있다.
+      void getRoom(roomId).catch(reason => {
+        if (active && !leaving.current && reason instanceof RequestError && reason.message === 'ROOM_NOT_FOUND') expiredRoom()
+      })
+      if (!(err instanceof RequestError)) reconnectTimer = window.setTimeout(() => {
+        if (active) reconnect(n => n+1)
+      },2000)
     })
     channel.current = stream
     void stream.ready.then(() => {
@@ -154,7 +174,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
 
   async function back() {
     if (busy || leaving.current) return
-    if (!roomId || !user) return onBack()
+    if (!roomId || !user || problem === 'ROOM_NOT_FOUND') return onBack()
     leaving.current = true
     setBusy(true)
     setProblem('')
@@ -197,6 +217,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     if (busy || leaving.current) return
     if (kind === 'create' && user?.type !== 'USER') return onAccess('host','')
     if (kind === 'join') {
+      if (expired) return setProblem('ROOM_NOT_FOUND')
       if (!validCode.test(code)) return setProblem('INVALID_REQUEST')
       if (!user) return onAccess('join',code)
     }
@@ -219,6 +240,9 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       }
     } catch (err) {
       if (kind === 'start') await refresh.current?.().catch(() => {})
+      if (kind === 'join' && err instanceof RequestError && err.message === 'ROOM_NOT_FOUND') {
+        setPreview({code, problem:err.message})
+      }
       error(err)
     } finally {
       setBusy(false)
@@ -240,7 +264,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     }}>
       <MenuHeader>{roomId ? en ? 'Lobby' : '대기실' : en ? 'Multiplayer' : '함께 하기'}</MenuHeader>
       <div className={roomId && room ? "lobby-body" : "access-body"}>
-        {user === undefined || (roomId && !room) ? <p>{en ? 'Connecting...' : '접속 중...'}</p>
+        {user === undefined || (roomId && !room) ? <p>{!alert && (en ? 'Connecting...' : '접속 중...')}</p>
           : roomId && room ? <>
             <div className="invite-bar">
               <button title={en ? 'Copy code' : '초대 코드 복사'} onClick={() => copyInvite(room.inviteCode)}>
@@ -305,7 +329,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
               </label>
               {info?.data && <p className="invite-preview"><bdi>{info.data.hostNickname}</bdi>
                 {en ? ' • Host' : ' 님의 방'} · {info.data.playerCount}/{info.data.maxPlayers}</p>}
-              <button className="access-option" disabled={busy}>{en ? 'Join room' : '방 참가'}</button>
+              <button className="access-option" disabled={busy || expired}>{en ? 'Join room' : '방 참가'}</button>
             </form>
           </>}
       </div>

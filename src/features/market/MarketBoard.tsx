@@ -111,7 +111,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
   const autoNews = !settingsOpen && readTurn !== turn && (solo ? trading : phase === 'NEWS')
   const ordering = panel === 'buy' || panel === 'sell'
   // 함께 하기에서 매매 시간이 끝나도 다음 턴에 지난 주문 창이 다시 열리지 않게 한다.
-  if (ordering && !trading) open(null)
+  if (ordering && (!trading || stock.defaulted)) open(null)
   if (panel === 'emergency' && phase !== 'PLAYBACK') open(null)
   // 지난 턴에 열어 둔 삐삐가 다음 턴의 소문을 자동으로 노출하지 않게 한다.
   if (autoNews && (panel === 'pager' || panel === 'news')) open(null)
@@ -237,6 +237,16 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
     if (name !== 'news') sound(name === 'pager' ? 'pager' : 'confirm')
     open(name)
   }
+  const delisted = english ? 'Delisted' : '상장폐지'
+  const notice = board.newlyDefaulted && <span className="delisting-notice" role="status">
+    <span className="market-delisted">{delisted}</span>
+    {board.newlyDefaulted.join(' · ')}
+  </span>
+  function movement(item:Board['stocks'][number]) {
+    return item.defaulted
+      ? <span className="market-delisted">{delisted}</span>
+      : <span className={direction(item.change)}>{item.change}</span>
+  }
   function trades(i: number) {
     const item = stocks[i]
     return <div className="market-trades">
@@ -305,6 +315,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
         </button>
       </header>
       {effect === 'milestone' && <MilestoneBurst />}
+      {active !== 'news' && notice}
       {board.speedError && !active && <small className="speed-error" role="alert">{t(board.speedError)}</small>}
       {!detail ? <div ref={overview} className={grid ? 'market-tiles' : 'market-list'} data-trading={trading} data-dense={count > 6}>
         {!grid && <div className="market-item market-columns">
@@ -323,7 +334,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
             <span className="market-quote" key={s.price}>{money(s.price)}{t('원')}</span>
             {firstQuotes ? <><span className="market-meta">{t(s.sector)}</span>
               <span className="market-meta">{grid && t('부채')+' '}{t(s.debt)} / {grid && t('수출')+' '}{t(s.exports)}</span></> : <>
-              <span className={direction(s.change)}>{s.change}</span>
+              {movement(s)}
               <PriceChart bars={s.bars} candles={candles} mini={grid ? 'tile' : 'row'} />
             </>}
             {s.held > 0
@@ -338,7 +349,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
           <button onClick={() => change(-1)} aria-label={t('이전 종목')}>◀</button>
           <b className="market-company"><CompanyMark name={stock.name} />{stock.name}</b>
           <strong className="market-quote">{money(stock.price)}{t('원')}</strong>
-          <span className={direction(stock.change)}>{stock.change}</span>
+          {movement(stock)}
           <button onClick={() => change(1)} aria-label={t('다음 종목')}>▶</button>
           {trading && trades(index)}
         </div>
@@ -366,7 +377,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
             aria-description={unread ? t('새 소문 도착') : undefined}><Icon name="pager" />{t('삐삐')}</button>
           <button onClick={() => showPanel('wallet')}><Icon name="wallet" />{t('내 자산')}</button>
           {board.table && phase === 'PLAYBACK' && board.emergencySellsLeft !== undefined && onEmergencySell &&
-            <button className="emergency-open" disabled={!week || !board.emergencySellsLeft || board.syncing || !stocks.some(s=>s.held)}
+            <button className="emergency-open" disabled={!week || !board.emergencySellsLeft || board.syncing || !stocks.some(s=>s.held && !s.defaulted)}
               onClick={() => showPanel('emergency')}>{t('긴급 매도')} {board.emergencySellsLeft}</button>}
         </div>
         {!detail && <div className="market-views" role="group" aria-label={t('종목 보기')}>
@@ -388,6 +399,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
       <dialog ref={modal} closedby="any" aria-labelledby="market-panel-title"
         className={active === 'news' || active === 'pager' ? 'market-bulletin' : undefined}
         onCancel={e => { e.preventDefault(); dismiss() }}>
+        {active === 'news' && notice}
         {active === 'news' ? <Newspaper key={turn} turn={turn} articles={board.articles}
           seconds={autoNews && !solo ? seconds : null} dismiss={dismiss} sound={sound} />
         : active === 'pager' ? <Pager key={turn} rumor={board.rumor} dismiss={dismiss} sound={sound} />
@@ -407,7 +419,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
             <div>{t('보유 주식 평가액')}<span className="market-held">{money(board.valuation)}{t('원')}</span></div>
             <section className="market-holdings">
               {stocks.map((s,i) => s.held > 0 && <button key={s.name} onClick={() => showStock(i)}>
-                <span className="market-company"><CompanyMark name={s.name} />{s.name}</span>
+                <span className="market-company"><CompanyMark name={s.name} />{s.name}{s.defaulted && <span className="market-delisted">{delisted}</span>}</span>
                 <span className="market-held">{money(s.held)}{shares} ▶</span>
               </button>)}
             </section>
