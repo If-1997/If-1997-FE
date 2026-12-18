@@ -81,6 +81,8 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
   const rateLabel = t('시작 자산 대비 수익률')
   const shares = english ? ' sh' : '주'
   const settings = useRef<HTMLDialogElement>(null)
+  const exitDialog = useRef<HTMLDialogElement>(null)
+  const exitNotice = board.table && t('나가도 게임은 계속됩니다. 함께 하기에서 다시 들어올 수 있어요.')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsLabel = english ? 'Settings' : '환경 설정'
   const grid = useMenuSettings(state => state.chartGrid)
@@ -136,6 +138,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
 
   useEffect(() => {
     if (phase === 'FINISHED') {
+      exitDialog.current?.close()
       settings.current?.close()
       return
     }
@@ -195,6 +198,11 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
     setSettingsOpen(true)
     settings.current?.showModal()
     settings.current?.querySelector<HTMLButtonElement>('button.settings__row')?.focus()
+  }
+
+  function confirmExit() {
+    sound('confirm')
+    exitDialog.current?.showModal()
   }
 
   useEscape(() => {
@@ -281,6 +289,24 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
   </span>
   return <>
     {music.audio}
+    {/* 전체 화면의 useEscape가 열린 첫 dialog를 닫으므로 확인창을 설정창 앞에 둔다. */}
+    {onExit && <dialog ref={exitDialog} className="market-exit" closedby="any"
+      lang={english ? 'en' : 'ko'} aria-labelledby="exit-question"
+      aria-describedby={exitNotice ? 'exit-notice' : undefined}
+      onKeyDown={event => {
+        if (event.key === 'Enter' && event.repeat) event.preventDefault()
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        const buttons = event.currentTarget.querySelectorAll('button')
+        buttons[event.key === 'ArrowLeft' ? 0 : 1].focus()
+      }}>
+      <h2 id="exit-question">{english ? 'Leave this game?' : '정말 나가겠습니까?'}</h2>
+      {exitNotice && <p id="exit-notice">{exitNotice.replace('. ', '.\n')}</p>}
+      <div>
+        <button type="button" onClick={() => exitDialog.current?.close()}>{english ? 'No' : '아니오'}</button>
+        <button type="button" onClick={onExit}>{english ? 'Yes' : '예'}</button>
+      </div>
+    </dialog>}
     <dialog ref={settings} className="market-settings" aria-labelledby="menu-heading" closedby="any"
       lang={english ? 'en' : 'ko'}
       onClose={() => { setSettingsOpen(false); sound('close') }}
@@ -288,8 +314,8 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
         if (event.target === event.currentTarget) event.currentTarget.close()
       }}>
       <MusicContext value={music.controls}>
-        <SettingsPanel sound={sound} onBack={() => settings.current?.close()} onExit={onExit}
-          exitNotice={board.table && t('나가도 게임은 계속됩니다. 함께 하기에서 다시 들어올 수 있어요.')} />
+        <SettingsPanel sound={sound} onBack={() => settings.current?.close()}
+          onExit={onExit && confirmExit} exitNotice={exitNotice} />
       </MusicContext>
     </dialog>
     <main className="market" lang={english ? 'en' : 'ko'} data-scene={palette} data-speed={speed}>
