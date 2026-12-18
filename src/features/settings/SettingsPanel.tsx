@@ -1,17 +1,21 @@
 import type { KeyboardEvent } from 'react'
 import { fullscreenShortcut, toggleFullscreen, useFullscreen } from '../../hooks/useFullscreen'
 import { useMenuSettings } from '../../hooks/useMenuSettings'
+import { useMarketText } from '../../hooks/useMarketText'
 import MenuHeader from '../../components/MenuHeader'
 import './SettingsPanel.css'
 
 type Props = {
   onBack: () => void
+  onExit?: () => void
+  exitNotice?: string
   sound: (confirm?: boolean) => void
 }
 
-function SettingsPanel({ onBack, sound }: Props) {
+function SettingsPanel({ onBack, onExit, exitNotice, sound }: Props) {
   const settings = useMenuSettings()
   const { english } = settings
+  const t = useMarketText()
   const fullscreen = useFullscreen(state => state.active)
 
   function handleKey(event: KeyboardEvent<HTMLElement>) {
@@ -82,10 +86,14 @@ function SettingsPanel({ onBack, sound }: Props) {
           {slider('effects', english ? 'Effects' : '효과음 음량')}
         </div>
         <div className="settings__footer">
-          <button type="button" onClick={onBack}><kbd>ESC</kbd>{english ? 'Back' : '돌아가기'}</button>
+          <button type="button" onClick={onBack}>
+            <kbd>ESC</kbd>{onExit ? t('계속하기') : english ? 'Back' : '돌아가기'}
+          </button>
           <span role="status">
             {english ? '↑ ↓ Select   ← → Adjust' : '↑ ↓ 선택   ← → 조절'}
           </span>
+          {onExit && <button type="button" onClick={onExit}>{t('나가기')}</button>}
+          {exitNotice && <span className="settings__notice">{exitNotice}</span>}
         </div>
       </section>
     </div>

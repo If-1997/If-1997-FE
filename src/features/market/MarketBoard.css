@@ -414,8 +414,8 @@ button.market-row > .market-meta:last-child {font-size:23px}
 
 .market-tick {opacity:0; pointer-events:none}
 @media (prefers-reduced-motion:no-preference) {
-  .market dialog[open], .solo-exit[open] {animation:market-open 140ms ease-out}
-  .market dialog[open]::backdrop, .solo-exit[open]::backdrop {animation:market-shade 140ms ease-out}
+  .market dialog[open], .market-settings[open] {animation:market-open 140ms ease-out}
+  .market dialog[open]::backdrop, .market-settings[open]::backdrop {animation:market-shade 140ms ease-out}
   .market-tick {animation:market-tick 360ms ease-out}
 }
 @keyframes market-open {from {opacity:0; translate:0 6px}}
@@ -454,8 +454,27 @@ button.market-row > .market-meta:last-child {font-size:23px}
 .market-settings::backdrop {background: #04173199}
 .market-settings .title-screen__display {clip-path: none}
 .market-settings .settings {inset: 0; font-size: 4.9cqw}
-.market-settings .settings__list {font-size: 3.56cqw; gap: .52cqw}
-.market-settings .settings__footer {font-size: 2.64cqw}
+/* 공통 설정 스타일의 로드 순서와 관계없이 게임 창 기준 크기를 유지한다. */
+.market-settings .settings .settings__list {font-size: 3.56cqw; gap: .52cqw}
+.market-settings .settings .settings__footer {
+  font-size: 2.64cqw;
+  flex-wrap: wrap;
+  row-gap: .8em;
+}
+.market-settings .settings__footer button {
+  align-self: stretch;
+  justify-content: center;
+  padding: .42em .7em;
+  min-width: 6em;
+  border: 2px solid currentColor;
+  font-size: 1.14em;
+}
+.market-settings .settings__footer button:last-of-type {color: #ff9797}
+.market-settings .settings__footer button:is(:hover,:focus) {color: #10172f; background: #ffda89}
+.market-settings:has(.settings__notice) {height: 500px}
+.market-settings:has(.settings__notice) .settings__list {inset-block: 19% 28%}
+.market-settings:has(.settings__notice) .settings__footer {top: 75%}
+.market-settings .settings__notice {width: 100%; text-align: center; white-space: normal; line-height: 1.3}
 .market-settings .settings__row input {height: .62em}
 .market-settings .menu-music {gap: .4cqw}
 .market-settings .menu-music i {width: .72cqw}

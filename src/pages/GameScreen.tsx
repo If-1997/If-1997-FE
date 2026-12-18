@@ -11,7 +11,6 @@ import { assetMilestone } from '../features/market/assetMilestone'
 import { observeMarketScale } from '../features/market/marketScale'
 import MarketBoard from '../features/market/MarketBoard'
 import { gameSession } from '../features/game/gameSession'
-import { useMenuSound } from '../hooks/useMenuSound'
 import { useMarketText } from '../hooks/useMarketText'
 import { useEscape } from '../hooks/useFullscreen'
 import GameLogo from '../components/GameLogo'
@@ -37,19 +36,15 @@ export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:b
   preload(newspaper, { as: 'image' })
   preload(pager, { as: 'image' })
   const conflict = useEffectEvent(() => onConflict?.())
-  const sound = useMenuSound()
-  const t = useMarketText()
   const [board, update] = useState<Board>()
   const [milestone] = useState(() => assetMilestone(seat))
   const [effect, showEffect] = useState<'queued' | 'milestone' | 'bankrupt'>()
   const [error, fail] = useState('')
   const session = useRef<ReturnType<typeof gameSession> | null>(null)
   const container = useRef<HTMLDivElement>(null)
-  const confirmExit = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     // 신문이나 주문 창 뒤에서 축하 연출이 끝나 버리지 않게 한다.
-    // 게임 종료 시 나가기 확인창은 close 이벤트 없이 사라지므로 대기 조건을 다시 검사한다.
     if (effect !== 'queued') return
     const start = () => {
       if (!document.hidden && !container.current?.querySelector('dialog[open]')) showEffect('milestone')
@@ -95,19 +90,7 @@ export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:b
         onEmergencySell={index => session.current!.emergencySell(index)}
         onSpeed={speed => session.current?.changeSpeed(speed)} onPlay={() => session.current?.play()}
         onTrade={order => session.current?.trade(order) ?? false}
-        onExit={() => {
-          if (board.phase === 'FINISHED') return back()
-          sound('confirm')
-          confirmExit.current?.showModal()
-        }} />
-      {board.phase !== 'FINISHED' && <dialog className="solo-exit" ref={confirmExit} closedby="any" onClose={() => sound('close')}>
-        <p>{t('진행 중인 게임을 나갈까요?')}</p>
-        {board.table && <p>{t('나가도 게임은 계속됩니다. 함께 하기에서 다시 들어올 수 있어요.')}</p>}
-        <form method="dialog">
-          <button>{t('계속하기')}</button>
-          <button type="button" onClick={back}>{t('나가기')}</button>
-        </form>
-      </dialog>}
+        onExit={back} />
       {board.phase === 'FINISHED' && <ClosingBell board={board} user={user} onExit={back} onReplay={onReplay}
         effect={effect === 'queued' ? 'milestone' : effect} onContinue={() => showEffect(undefined)}
         onResult={player => {
