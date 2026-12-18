@@ -44,21 +44,21 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   const stamped = effect === 'bankrupt' && player?.outcome === 'BANKRUPT'
   const solo = !multi && player && game && !stamped
   const waiting = Boolean(user && game && !player && !failed)
-  // 마지막 주 돌파 연출 중에도 아래의 결과 조회와 손님 기록 저장은 진행한다.
-  const celebrating = effect === 'milestone'
-  const podium = multi && player && !stamped && !celebrating && !review
+  // 마지막 주 돌파·상장폐지 연출 중에도 결과 조회와 손님 기록 저장은 진행한다.
+  const pendingEffect = effect === 'milestone' || !!board.newlyDefaulted
+  const podium = multi && player && !stamped && !pendingEffect && !review
   useLayoutEffect(() => {
-    if (celebrating) return
+    if (pendingEffect) return
     const panel = dialog.current!
     panel.showModal()
     return () => panel.close()
-  }, [celebrating])
+  }, [pendingEffect])
 
   useLayoutEffect(() => {
-    if (celebrating || waiting) return
+    if (pendingEffect || waiting) return
     const panel = dialog.current!
     panel.querySelector<HTMLButtonElement>(solo && !hall ? '[data-hall]' : 'button')?.focus({preventScroll:true})
-  }, [celebrating, waiting, stamped, solo, hall, review, awarded])
+  }, [pendingEffect, waiting, stamped, solo, hall, review, awarded])
 
   useEffect(() => {
     if (!multi && player && !effect && player.outcome !== 'BANKRUPT') sound('finish')
@@ -120,7 +120,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
           finishAwards={finishAwards} unsaved={unsaved} onExit={onExit}
           onReview={reveal ? () => showReview(true) : undefined} />
       </RankingStage>
-      : solo && !celebrating ? <RankingStage>
+      : solo && !pendingEffect ? <RankingStage>
         <SoloSettlement gameId={game.gameId} player={player} member={user?.type === 'USER'} unsaved={unsaved}
           hall={hall} showHall={showHall} onExit={onExit} onReplay={onReplay}>
           <ClosingTitle english={english} solo />

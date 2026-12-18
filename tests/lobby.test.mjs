@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { leaveLobby, canStart, lobbySeats, createRoom, setCapacity, setLobbyReady } from '../src/features/lobby/roomApi.ts'
+import { previewRoom, getRoom, mySeat, leaveLobby, canStart, lobbySeats, createRoom, setCapacity, setLobbyReady } from '../src/features/lobby/roomApi.ts'
 
 const lobby = { type:'USER', id:'player', mode:'MULTI', roomId:'room', gameId:null }
 const free = { ...lobby, mode:null, roomId:null }
@@ -103,4 +103,13 @@ test('정원 축소와 방장 승계 후 높은 번호의 좌석도 유지하고
     player.connected = true
   }
   assert.equal(canStart({...room,status:'PLAYING'},7),false)
+})
+
+test('종료된 방은 초대 미리보기와 좌석 복구를 막고 진행 중인 방은 재접속한다', async t => {
+  const finished = {status:'FINISHED',inviteCode:'ABC234'}
+  const calls = scenario(t,finished,finished,{...finished,status:'PLAYING'},{seat:2})
+  await assert.rejects(previewRoom('ABC234'), /ROOM_NOT_FOUND/)
+  await assert.rejects(getRoom('room').then(mySeat), /ROOM_NOT_FOUND/)
+  assert.deepEqual(calls,['GET /api/rooms/by-code/ABC234','GET /api/rooms/room'])
+  assert.equal(await mySeat(await getRoom('room')),2)
 })

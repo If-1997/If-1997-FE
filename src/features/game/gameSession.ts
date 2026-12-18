@@ -74,7 +74,9 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       send()
     }
   }, 100)
+  let noticeTimer = 0
   function stop() {
+    window.clearTimeout(noticeTimer)
     stopped = true
     window.clearTimeout(retryTimer)
     window.clearInterval(timer)
@@ -204,6 +206,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       initial = startPrices
       board.stocks = companies.map(({code,name,sector:key,debtLevel,exportLevel},i) => ({
         code, name, sector:sector[key], debt:level[debtLevel], exports:level[exportLevel],
+        defaulted:board.stocks[i]?.defaulted,
         price:startPrices[code], held:portfolio?.holdings[code] ?? 0,
         change:board.stocks[i]?.change ?? '–', bars:board.stocks[i]?.bars ?? [],
       }))
@@ -230,6 +233,18 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
         return {...stock, price:bar.close, change:percent(initial[code],bar.close),
           bars:[...stock.bars,{...bar,turn,week}]}
       })
+    } else if (type === 'COMPANY_DEFAULTED') {
+      const {companyCode,turn,week} = payload as {companyCode:string,turn:number,week:number}
+      const stock = board.stocks.find(item => item.code === companyCode)
+      if (!stock || stock.defaulted || turn !== board.turn || week > board.week) return
+      board.stocks = board.stocks.map(item => item === stock ? {...item,defaulted:true} : item)
+      // 같은 시점에 여러 종목이 폐지되면 하나의 안내로 묶는다.
+      board.newlyDefaulted = [...(board.newlyDefaulted ?? []), stock.name]
+      window.clearTimeout(noticeTimer)
+      noticeTimer = window.setTimeout(() => {
+        board.newlyDefaulted = undefined
+        send()
+      }, 1900)
     } else if (type === 'RANKING_UPDATED') {
       const result = payload as Standings
       const mine = multi ? result.rankings.find(row => row.seat === seat) : result.rankings[0]
@@ -332,6 +347,9 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
         if (candle.turn === news.turn) apply({type:'CANDLE', serverTime, payload:candle})
       }
     }
+    // 복구한 종목은 표시만 유지하고 과거 알림을 재생하지 않는다.
+    const defaulted = new Set(market.defaultedCompanies)
+    board.stocks = board.stocks.map(stock => ({...stock,defaulted:!!stock.code && defaulted.has(stock.code)}))
     board.message = orderMessage
     valuedWeek = board.week
     if (seat !== undefined) board.ready = loop.readySeats.includes(seat)
@@ -353,7 +371,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     return !busy && !restoring && !stopped && board.phase === 'TRADING'
   }
   function trade(order:Order) {
-    if (!game || !canSubmit()) return false
+    if (!game || !canSubmit() || board.stocks[order.index]?.defaulted) return false
     void submit(game, order)
     return true
   }
@@ -419,6 +437,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     }
   }
   async function emergencySell(index:number) {
+    if (board.stocks[index]?.defaulted) throw new RequestError('COMPANY_DEFAULTED')
     if (!multi || busy || stopped || restoring || !game || board.phase !== 'PLAYBACK' ||
         board.week < 1 || !board.stocks[index]?.held || !board.emergencySellsLeft) {
       throw new RequestError('PHASE_CLOSED')

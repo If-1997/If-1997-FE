@@ -33,3 +33,8 @@ test('거래가가 0이면 거래할 수 없고 주문은 서버 수량 범위�
     assert.equal(orderLimit(side, Number.MAX_SAFE_INTEGER, {price:1, held:3_000_000_000}), 2_147_483_647)
   }
 })
+
+test('가격과 보유 수량이 남아 있어도 상장폐지 종목은 매매할 수 없다', () => {
+  const stock = {price:100, held:3, defaulted:true}
+  for (const side of ['buy','sell']) assert.equal(orderLimit(side,1000,stock),0)
+})

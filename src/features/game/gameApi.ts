@@ -10,7 +10,7 @@ type Snapshot = {
   room: {mode: Identity['mode'], participants:Participant[], hostSeat:number, status:string}
   chat?: ChatLine[] | null
   loop: {speed:1|2, readySeats:number[], turn:number, phase:Phase['phase'], phaseEndsAt:number|null}
-  market: {news:News[], myRumors:{turn:number,text:string}[], revealedCandles:Candle[]}
+  market: {news:News[], myRumors:{turn:number,text:string}[], revealedCandles:Candle[], defaultedCompanies?:string[]}
   ranking?: Standings | null
   ledger: Portfolio
   seq: number

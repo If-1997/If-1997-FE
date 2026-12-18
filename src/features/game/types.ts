@@ -10,6 +10,7 @@ export type Bar = {
 export type Stock = {
   code?: string
   name: string
+  defaulted?: boolean
   held: number
   sector: string
   debt: string
@@ -38,6 +39,7 @@ export type Board = {
   gameId?: string
   syncing?: boolean
   stocks: Stock[]
+  newlyDefaulted?: string[]
   turn: number
   phase: 'NEWS' | 'TRADING' | 'PLAYBACK' | 'FINISHED'
   week: number
