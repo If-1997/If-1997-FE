@@ -39,7 +39,7 @@ function MainMenu() {
   const [leaving, setLeaving] = useState<Identity>()
   const [selected, setSelected] = useState(0)
   const waitingForNewKey = useRef(true)
-  const multiplayer = useRef<{ back: () => void }>(null)
+  const multiplayer = useRef<{ back: (source: 'outside' | 'back') => void }>(null)
   const memberPanel = useRef<{ back: () => void }>(null)
 
   useEffect(() => {
@@ -117,8 +117,8 @@ function MainMenu() {
     if (location.search || code) navigate('/enter', {replace:true})
   }
 
-  function dismissPanel() {
-    if (panel === 'multi') multiplayer.current?.back()
+  function dismissPanel(source: 'outside' | 'back' = 'back') {
+    if (panel === 'multi') multiplayer.current?.back(source)
     else if (panel === 'account') memberPanel.current?.back()
     else backToMenu()
   }
@@ -131,7 +131,7 @@ function MainMenu() {
   })
 
   const outsidePanel = useEffectEvent((event: MouseEvent) => {
-    if (event.target instanceof Element && !event.target.closest('.main-menu')) dismissPanel()
+    if (event.target instanceof Element && !event.target.closest('.main-menu')) dismissPanel('outside')
   })
 
   useEffect(() => {

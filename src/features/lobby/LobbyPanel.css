@@ -3,9 +3,9 @@
   gap:.64cqw; font-size:1.26cqw; line-height:1.25
 }
 .invite-bar {display:flex; align-items:center; justify-content:space-between; padding-bottom:.55cqw; border-bottom:3px double #4966a6}
-.invite-bar button:first-child {padding:0; color:#ffdc86; letter-spacing:.11em; font-size:1.7cqw; gap:.7em}
-.invite-bar span {color:#b8d2ff; letter-spacing:normal; font-size:1.14cqw}
-.invite-bar button:last-child {font-size:1.1cqw; color:#8ff0d8; padding:.3em .55em; border:1px solid #6281bd}
+.invite-bar > button:first-child {padding:0; color:#ffdc86; letter-spacing:.11em; font-size:1.7cqw; gap:.7em}
+.invite-bar > button span {color:#b8d2ff; letter-spacing:normal; font-size:1.14cqw}
+.invite-bar > button:last-child {font-size:1.1cqw; color:#8ff0d8; padding:.3em .55em; border:1px solid #6281bd}
 .lobby-columns {display:grid; grid-template-columns:54% minmax(0,1fr); min-height:0; gap:.72cqw}
 .lobby-columns > ol {display:grid; grid-auto-rows:minmax(0,1fr); min-width:0; margin:0; padding:0 .7cqw 0 0; border-right:1px solid #455e93}
 .lobby-columns > ol li {min-width:0; display:grid; grid-template-columns:2.2em minmax(0,1fr) auto; gap:.2em; align-items:center; border-bottom:1px solid #354d84}
@@ -20,12 +20,6 @@
 .lobby-columns .room-chat {min-height:0; font-size:1.03cqw}
 .lobby-create, .lobby-size, .lobby-actions {display:flex; align-items:center; gap:.5em; white-space:nowrap}
 .lobby-create {width:100%; font-size:1.33cqw; gap:1em}
-.lobby-size select {
-  background:#101d43; color:#ffdd8c; border:1px solid #829ed7; font:inherit;
-  padding:.25em .35em; cursor:pointer; color-scheme:dark
-}
-.lobby-create select {min-height:2.25em}
-.lobby-size select:focus-visible {outline:2px solid #ffdd8c}
 .lobby-columns > ol[data-dense=true] {font-size:1.07cqw; line-height:1}
 .lobby-columns > ol li small[data-ready=true] {color:#79f0cf}
 .lobby-actions {display:grid; grid-template-columns:auto 1fr 1fr; text-align:center; color:#b7cdff}
@@ -33,5 +27,41 @@
 .lobby-body .lobby-actions button[aria-pressed=true] {background:#293e69; color:#96ffe4}
 .lobby-body .lobby-actions .lobby-start:enabled {background:#ffdb89}
 .lobby-body .lobby-actions button:disabled {background:#20345c; color:#c1d5fc; cursor:default}
-.lobby-body button:enabled:is(:hover,:focus-visible) {text-decoration:underline; text-underline-offset:.2em}
+.lobby-body button:enabled:not(.capacity-picker *):is(:hover,:focus-visible) {text-decoration:underline; text-underline-offset:.2em}
 .invite-preview {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+.main-menu:has(.capacity-picker, .lobby-exit) {anchor-name:--lobby-screen}
+.capacity-picker {display:flex; align-items:center; color:#ffdc86; border:2px solid currentColor; background:#121d40}
+.main-menu .capacity-picker > button {justify-content:center; width:1.75em; height:2.12em; padding:0; animation:none}
+.main-menu .capacity-picker > .capacity-value {width:3.45em; letter-spacing:0}
+.invite-bar .capacity-picker {font-size:1.2cqw}
+.invite-bar .capacity-picker > .capacity-value {width:2.1em}
+.capacity-less::before,.capacity-more::before {
+  content:""; width:.55em; height:.84em; background:currentColor;
+  clip-path:polygon(0 50%,100% 0,100% 100%)
+}
+.capacity-more::before {transform:rotate(180deg)}
+.main-menu .capacity-picker button:is(:disabled,[aria-disabled=true]) {opacity:.35; cursor:default}
+.main-menu .capacity-picker > button:enabled:not([aria-disabled=true]):is(:hover,:focus-visible),
+.main-menu .lobby-dialog button:enabled:is(:hover,:focus-visible),
+.main-menu .capacity-grid button[aria-pressed=true] {background:#ffda89; color:#10172f; border-color:#ffda89}
+.main-menu .lobby-dialog {
+  position:fixed; inset:46% auto auto 50%; top:anchor(--lobby-screen center,46%); transform:translate(-50%,-50%);
+  margin:0; width:25cqw; padding:1.25cqw 1.45cqw; border:2px solid #94acf4; box-shadow:.42cqw .42cqw #05091e;
+  background:#101936; color:#ffe6b2; font:1.4cqw/1.25 'IF97 Menu','Apple SD Gothic Neo',sans-serif;
+  text-align:center; white-space:nowrap
+}
+.lobby-dialog::backdrop {background:#04081cbf}
+.lobby-dialog h2 {margin:0; font:inherit}
+.lobby-dialog :is(header,footer) {display:flex; align-items:center; justify-content:space-between}
+.lobby-dialog header small {font-size:1.04cqw; color:#91e7da}
+.lobby-dialog footer {font-size:1cqw; color:#b5ceff}
+.main-menu .lobby-dialog button {animation:none; justify-content:center; padding:.45em 0; gap:.42em}
+.lobby-dialog kbd {border:1px solid; font:inherit; padding:.12em .22em}
+.capacity-grid,.lobby-exit > div {display:grid; grid-template-columns:repeat(3,1fr); gap:.45cqw; margin-top:.9cqw}
+.main-menu :is(.capacity-grid,.lobby-exit) button {border:1px solid #738bd0; background:#18254b; color:#c6d5ff}
+.capacity-grid {margin-bottom:.35cqw}
+.main-menu .lobby-exit {padding:1.7cqw; font-size:1.65cqw}
+.lobby-exit > div {grid-template-columns:1fr 1fr; gap:1cqw; margin-top:1.4cqw; font-size:1.4cqw}
+.main-menu .lobby-exit button:last-child {color:#ff9797}
+.main-menu .lobby-exit button:focus {background:#ffda89; color:#10172f; border-color:#ffda89; outline:none}
