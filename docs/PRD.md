@@ -1,18 +1,19 @@
-### 혼자 하기 명예의 전당 (F10b-2)
+# FE 화면과 서버 계약
 
-기존 GET `/api/leaderboard`에 아래 두 조회 옵션을 추가합니다. view가 없으면 기존 mode·limit 목록 응답을 유지합니다.
+공통 요청·응답 필드, 오류 코드와 저장 규칙은 [BE PRD](https://github.com/If-1997/If-1997-BE/blob/develop/docs/PRD.md)에서 관리합니다. 로컬 동시 작업 때는 같은 변경을 적용한 BE 저장소의 `docs/PRD.md`를 확인합니다.
 
-- `?mode=SINGLE&view=hall&period=MONTH&month=2026-12` — 누구나 조회합니다. period는 MONTH(기본), YEAR, ALL입니다. month는 한국 시간 기준 YYYY-MM이며 생략하면 현재 월입니다. YEAR는 해당 연도, ALL은 현 밸런스 전체입니다. 미래 월은 거절합니다.
-- 응답은 `{period, month, currentMonth, participants, entries, mine, topPercent, member}`입니다. 기간 내 회원별 최종 자산 최고 기록을 50명까지 내려주며 화면에 10명씩 표시합니다. 각 행은 `{rank, nickname, bestAsset, returnRate, achievedAt}`입니다. 동점이면 먼저 달성한 순서, 같은 시각이면 원래 회원 번호 순서입니다. 달성일은 종료 시각(epoch 밀리초)입니다. 회원 본인의 mine은 50위 밖도 포함하고 topPercent는 순위 / 참여 회원 수 × 100을 소수 한 자리로 반올림합니다. 본인 기록이 없으면 둘 다 null입니다.
-- `?mode=SINGLE&view=result&gameId=...` — 회원 본인의 완료 판만 조회합니다. 응답은 `{month, monthly, yearly, allTime, monthlyRise, personalBest}`입니다. 각 순위는 종료 당시 기간별 개인 최고 기록 기준 `{rank, participants}`입니다. 이번 판을 빼고 비교했을 때 월간 순위가 오른 만큼만 표시하며 처음 진입하면 0입니다. 기존 역대 최고 금액을 초과한 경우에만 경신으로 판정합니다. 저장 대기 중이거나 조회 가능한 본인 기록이 없으면 204입니다.
-- 두 조회 모두 현 밸런스에서 시작해 완료한 혼자 하기 회원 기록만 사용합니다. 통합된 계정은 하나로 합치며 손님 기록은 포함하지 않습니다. 사용자별 응답은 캐시하지 않습니다.
+| 흐름 | FE에서 지킬 동작 | BE 명세 |
+| --- | --- | --- |
+| 인증 | 구글·네이버 로그인과 손님 입장을 제공한다. `/api/me`의 single·multi에서 선택한 모드의 방을 복원한다. 필드가 없으면 기존 단일 방 응답을 지원한다. | F1 |
+| 대기실 | 회원이 정원 2~10명을 지정한다. 손님도 초대 코드로 들어간다. 좌석 번호는 0~9로 정원을 줄여도 유지하며 12자 이름과 #10을 구분해 표시한다. | F3-2 |
+| 준비·시작 | 대기실 readyRequestId로 준비를 변경하고 LOBBY_CHANGED 때 재조회한다. 두 명 이상 모두 연결·준비된 뒤 방장만 시작할 수 있다. 시작 응답·알림·재조회가 겹쳐도 한 번만 이동한다. | F4-1 |
+| 실시간 복구 | 방과 개인 이벤트를 각각 정렬한다. 현재 턴의 뉴스·장부와 공개 주차를 맞춘다. 본인 자산을 주봉보다 먼저 공개하지 않는다. | F4·F6 |
+| 거래 | 일반 주문과 긴급 매도의 중복 요청을 구분한다. 체결 응답에 없는 총자산·평가 금액은 서버에서 다시 받는다. 긴급 매도 버튼은 멀티 지켜보기에서만 표시한다. | F8 |
+| 결산 | 첫 상태 조회 도중 같은 gameId의 종료가 오면 결산을 즉시 연다. 미확정 금액을 손님 기록에 쓰지 않는다. 멀티 방은 즉시 사라진다. 종료 알림을 놓쳐 상태 조회에서 게임을 찾을 수 없거나 재접속을 소진하면 같은 gameId의 결산을 확인한다. 소켓 연결 실패 후 결산만 없는 경우에는 연결 오류를 안내한다. 종료 후 30분 동안 참가자만 조회할 수 있고 재조회로 기한이 늘지 않는다. | F9-2 |
+| 명예의 전당 | `view=hall`은 월·연·전체 기간의 회원 최고 기록 50명을 10명씩 표시한다. `view=result`는 회원 본인 완료 판의 순위를 조회한다. 204는 저장 대기 또는 조회할 기록 없음으로 처리한다. | F10b-2 |
 
-### 함께 하기 정원과 대기실 준비 (F3-2, F4-1)
+## 호환성과 검증
 
-- `POST /api/rooms`에서 MULTI 회원은 `{mode:"MULTI", maxPlayers:5}`처럼 방장 포함 2~10명 중 정수 정원을 반드시 선택합니다. 기본값은 없습니다. SINGLE은 기존대로 mode만 보내며 정원은 1명입니다.
-- `POST /api/rooms/{roomId}/capacity`에 `{maxPlayers:6}`을 보냅니다. 함께 하기 대기실의 방장만 현재 인원 이상으로 변경할 수 있습니다. 정원을 줄여도 좌석 번호(0~9)는 유지됩니다. 만석이면 신규 입장만 ROOM_FULL로 거절합니다.
-- `POST /api/rooms/{roomId}/ready`에 `{requestId, ready}`를 보냅니다. 함께 하기 대기실에서 본인의 준비 완료(true) 또는 취소(false)를 지정합니다. requestId는 방 조회에서 내 좌석에 발급한 readyRequestId(1~64자)입니다. 처리와 연결 해제 시 새 ID를 발급하고, 이전 ID는 재전송해도 상태를 바꾸지 않습니다. 새 참가자는 WebSocket 연결 후에만 준비할 수 있고 연결이 끊기면 준비를 해제합니다. 게임 중 거래 종료와 별개입니다.
-- 중복 닉네임 표시용 `game_players.nickname`은 원래 12자와 `#10`을 모두 저장하도록 varchar(15)로 넓힙니다. 회원 닉네임 제한은 그대로입니다.
-- 두 변경은 성공 시 204입니다. 잘못된 값·혼자 하기는 INVALID_REQUEST(400), 비방장의 정원 변경은 NOT_HOST(403), 게임 시작 후 변경은 GAME_ALREADY_STARTED(409)입니다. 변경 시 방에 LOBBY_CHANGED를 보내고 참가자는 방 정보를 다시 조회합니다.
-- 방 조회와 게임 상태의 room에 maxPlayers, 각 참가자에 ready와 readyRequestId를 추가합니다. 초대 미리보기에도 방별 maxPlayers를 반환합니다.
-- `POST /api/rooms/{roomId}/start`는 방장 전용입니다. 함께 하기는 2명 이상이며 방장 포함 현재 참가자 전원이 연결되고 준비된 경우에만 시작합니다. 미준비 시 PLAYERS_NOT_READY(409)로 거절합니다. 빈자리는 무관하며 전원이 준비해도 자동으로 시작하지 않습니다.
+- 기존 `GET /api/leaderboard?mode=SINGLE`과 MULTI의 기본 목록은 유지한다. FE의 명예의 전당과 결산 화면은 view가 있는 두 조회를 사용한다.
+- 방 생성·정원 변경·준비·퇴장과 구버전 응답은 `tests/lobby.test.mjs`, `tests/featureApi.test.mjs`에서 확인한다.
+- 지연·중복·순서 역전과 종료 처리는 `tests/gameSession.test.mjs`, 결과와 기간별 순위는 `tests/results.test.mjs`, `tests/soloRanks.test.mjs`에서 확인한다.

@@ -45,6 +45,13 @@
 - 주문 입력 화면은 가능 수량과 예상 금액을 보여 준다. 체결, 잔고, 평가액, 총자산과 순위는 서버 결과를 사용한다. 복구 중에는 주문을 받지 않으며, 먼저 시작한 조회가 늦게 끝나도 최신 잔고를 덮지 않는다.
 - `GameScreen`을 떠나면 세션의 `stop()`으로 구독과 타이머를 정리한다. 화면을 닫는 동작과 서버에 퇴장·포기를 요청하는 동작은 구분한다.
 
+### 대기실에서 결산까지
+
+- `LobbyPanel`은 사용자별로 `lobbyEntry`를 둔다. 게임 화면 진입 시 내 정보의 사용자 유형·ID와 방 ID가 모두 일치하면 전달된 좌석을 재사용하고, 새로고침 시 같은 방에서 겹친 좌석 요청을 공유한다. 시작 응답·알림·방 조회 중 먼저 온 한 경로만 게임으로 이동한다.
+- `reconnectTimer`는 구독별 재시도 예약을 하나로 제한한다. 대기실은 2초 후, 멀티 게임은 700ms부터 간격을 두 배씩 늘려 최대 네 번 재시도한다.
+- `gameSession`은 복구 중에도 현재 판의 종료를 처리한다. 첫 상태가 도착하기 전이면 `GameScreen`이 결산을 바로 열고, 최종 금액은 결과 API에서 받는다. 멀티 종료 후 방이 사라져 상태 복구가 불가능하면 같은 판의 결산을 확인한다. 복구 요청과 종료 알림이 겹칠 때는 결산 창에서 조회 요청을 재사용한다. `weeklyAssets`는 해당 주봉이 도착할 때까지 개인 자산을 보류한다.
+- `MarketBoard`에서 배경 변화는 `useMarketScene`, 지갑 표시는 `MarketWallet`이 담당한다.
+
 ## 4. 전체 파일 트리
 
 `src/`와 `tests/`의 소스·스타일·리소스·테스트를 모두 표시했다. 루트 설정과 빌드 산출물은 제외했다.
@@ -54,6 +61,7 @@ If-1997-FE/
 ├── src/
 │   ├── api/
 │   │   ├── client.ts
+│   │   ├── reconnect.ts
 │   │   └── websocket.ts
 │   ├── assets/
 │   │   ├── audio/
@@ -67,6 +75,8 @@ If-1997-FE/
 │   │       ├── title/
 │   │       │   ├── coffee-steam.png
 │   │       │   └── title-screen-computer.png
+│   │       ├── market-news.webp
+│   │       ├── market-pager.webp
 │   │       ├── market-rail.png
 │   │       ├── market-river.png
 │   │       ├── market-sunset.png
@@ -99,24 +109,48 @@ If-1997-FE/
 │   │   │   ├── SoloChoice.tsx
 │   │   │   ├── SoloLoading.css
 │   │   │   ├── SoloLoading.tsx
-│   │   │   └── types.ts
+│   │   │   ├── types.ts
+│   │   │   └── weeklyAssets.ts
 │   │   ├── lobby/
+│   │   │   ├── CapacityPicker.tsx
+│   │   │   ├── lobbyEntry.ts
 │   │   │   ├── LobbyPanel.css
 │   │   │   ├── LobbyPanel.tsx
 │   │   │   └── roomApi.ts
 │   │   ├── market/
+│   │   │   ├── assetMilestone.ts
+│   │   │   ├── chartRange.ts
 │   │   │   ├── companies.ts
 │   │   │   ├── MarketBoard.css
 │   │   │   ├── MarketBoard.tsx
+│   │   │   ├── MarketBulletins.css
+│   │   │   ├── MarketBulletins.tsx
+│   │   │   ├── marketScale.ts
+│   │   │   ├── MarketWallet.tsx
+│   │   │   ├── MilestoneBurst.css
+│   │   │   ├── MilestoneBurst.tsx
 │   │   │   ├── PriceChart.tsx
 │   │   │   ├── TradingRoom.css
-│   │   │   └── TradingRoom.tsx
+│   │   │   ├── TradingRoom.tsx
+│   │   │   └── useMarketScene.ts
 │   │   ├── records/
+│   │   │   ├── awards.ts
+│   │   │   ├── Bankruptcy.css
+│   │   │   ├── Bankruptcy.tsx
 │   │   │   ├── ClosingBell.css
 │   │   │   ├── ClosingBell.tsx
+│   │   │   ├── HallOfFame.css
+│   │   │   ├── HallOfFame.tsx
+│   │   │   ├── Podium.css
+│   │   │   ├── Podium.tsx
+│   │   │   ├── RankingStage.css
+│   │   │   ├── RankingStage.tsx
 │   │   │   ├── RecordsPanel.css
 │   │   │   ├── RecordsPanel.tsx
-│   │   │   └── results.ts
+│   │   │   ├── results.ts
+│   │   │   ├── soloRanks.ts
+│   │   │   ├── SoloSettlement.css
+│   │   │   └── SoloSettlement.tsx
 │   │   ├── settings/
 │   │   │   ├── SettingsPanel.css
 │   │   │   └── SettingsPanel.tsx
@@ -147,23 +181,29 @@ If-1997-FE/
 │   ├── index.css
 │   └── main.tsx
 └── tests/
+    ├── assetMilestone.test.mjs
     ├── assetReturn.test.mjs
+    ├── awards.test.mjs
+    ├── chartRange.test.mjs
     ├── featureApi.test.mjs
     ├── gameSession.test.mjs
     ├── lobby.test.mjs
+    ├── marketScale.test.mjs
     ├── memberAccount.test.mjs
+    ├── menuFont.test.mjs
     ├── orderQuantity.test.mjs
-    └── results.test.mjs
+    ├── results.test.mjs
+    └── soloRanks.test.mjs
 ```
 
 ## 5. 변경 후 확인
 
-저장소 루트에서 실행한다. Node 테스트는 TypeScript 모듈을 직접 읽으므로 TypeScript 타입 제거를 지원하는 Node 환경을 사용한다. 이번 변경은 Node 26.5.0에서 검증했다.
+저장소 루트에서 실행한다. Node 테스트는 TypeScript 모듈을 직접 읽으므로 TypeScript 타입 제거를 지원하는 Node 환경을 사용한다. CI 기준은 Node 26이다.
 
 ```sh
 npm run build
 npm run lint
-node --test tests/*.test.mjs
+npm test
 ```
 
 `featureApi.test.mjs`는 인증·방·주문 요청 형식을, `gameSession.test.mjs`는 이벤트 순서·재접속·거래 중 상태 복구를 검증한다. 서버 응답을 모의한 테스트이므로 실제 소셜 로그인이나 두 브라우저의 동시 플레이는 별도 확인이 필요하다.
