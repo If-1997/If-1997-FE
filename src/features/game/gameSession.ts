@@ -1,14 +1,15 @@
+import { gameResults } from '../records/results.ts'
 import { roomEvents, type Envelope } from '../../api/websocket.ts'
 import { money } from '../../utils/format.ts'
 import type { Board, Order, ChatLine, Standings } from './types.ts'
 import { RequestError } from '../../api/client.ts'
-import type { Identity } from '../auth/authApi.ts'
+import { reconnectTimer } from '../../api/reconnect.ts'
+import { weeklyAssets, type WeeklyAssets } from './weeklyAssets.ts'
+import { supportsGameState, type Identity } from '../auth/authApi.ts'
 import { createRoom, leaveRoom, startGame } from '../lobby/roomApi.ts'
 import { sector, level, getCompanies, type Company } from '../market/companies.ts'
 import { placeOrder, sellImmediately } from '../trade/tradeApi.ts'
 import { gameError, gameState, getPortfolio, setReady, setSpeed, type Portfolio, type News, type Phase, type Candle } from './gameApi.ts'
-
-type WeeklyAssets = Pick<Portfolio, 'valuation' | 'totalAsset'> & {turn:number, week:number}
 
 // 이미 공개된 연초 거래가와 주봉 종가의 차이를 화면에 퍼센트로 표기한다.
 function percent(start:number, close:number) {
@@ -26,16 +27,15 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
   let room = user.roomId
   let game = user.gameId
   // 방 정보가 없는 구버전 서버는 신규 게임의 실시간 이벤트만 지원한다.
-  const supportsState = 'mode' in user
+  const supportsState = supportsGameState(user)
   const pending: Envelope[] = []
   let restoring = supportsState
   let roomSeq = -1
   let privateSeq: number | undefined
-  let valuedWeek = 0
   let missingSince = 0
-  const upcoming = new Map<number, WeeklyAssets>()
   let ranking: Standings | undefined
-  let retryTimer = 0
+  let recoveringResult: ReturnType<typeof gameResults> | undefined
+  const reconnect = reconnectTimer()
   let attempts = 0
   let connectionId = 0
   let channel: ReturnType<typeof roomEvents> | undefined
@@ -49,9 +49,11 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
   const board:Board = {
     phase:'NEWS', turn:1, week:0, seconds:null, cash:0, valuation:0, total:0,
     seat, speed:multi ? undefined : 1, stocks:[], articles:[], rumor:'', message:'',
-    table:multi ? {participants:[], hostSeat:0, readySeats:[], messages:[]} : undefined,
+    table:multi ? {participants:[], readySeats:[], messages:[]} : undefined,
   }
+  const assets = weeklyAssets(board)
   const send = () => {
+    if (board.phase === 'FINISHED') return
     // 혼자 하기의 NEWS는 뉴스와 삐삐를 받는 순간이다. 바로 이어지는 TRADING에서 함께 그린다.
     if (!multi && board.phase === 'NEWS' && deadline === null) return
     if (!stopped && !restoring && portfolio && newsTurn === board.turn) update({...board})
@@ -62,7 +64,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
   }
   const timer = window.setInterval(() => {
     // 전송 자체가 실패하면 seq가 증가하지 않는다. 일시적인 도착 순서 차이는 기다린다.
-    const waiting = board.phase === 'PLAYBACK' && (board.week > valuedWeek || upcoming.size > 0)
+    const waiting = board.phase === 'PLAYBACK' && assets.waiting()
       || (!multi && board.phase === 'NEWS') || board.turn !== newsTurn
       || (deadline !== null && deadline <= Date.now())
     if (!waiting || restoring) missingSince = 0
@@ -78,17 +80,38 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
   function stop() {
     window.clearTimeout(noticeTimer)
     stopped = true
-    window.clearTimeout(retryTimer)
+    reconnect.cancel()
     window.clearInterval(timer)
     channel?.close()
     if (!supportsState && room) void leaveRoom(room).catch(() => {})
   }
   function failed(error?: unknown) {
     if (stopped || board.phase === 'FINISHED') return
+    const gone = error instanceof RequestError && (error.message === 'GAME_NOT_FOUND' || error.message === 'ROOM_NOT_FOUND')
+    // 멀티 종료 직후에는 방과 /state가 없다. 종료 알림이 누락됐으면 참가자 결산으로만 확인한다.
+    if (multi && game && seat !== undefined && gone) return recoverResult(game, error)
     stop()
     if (supportsState && error instanceof RequestError &&
         (error.message === 'ALREADY_IN_ROOM' || error.message === 'GAME_ALREADY_STARTED')) return conflict()
     fail(gameError(error))
+  }
+  function recoverResult(gameId:string, cause:unknown) {
+    if (recoveringResult || stopped || board.phase === 'FINISHED') return
+    // 끊어진 소켓의 ready 거절과 늦은 상태 응답이 결산 확인을 중단하지 않게 한다.
+    connectionId++
+    restoring = true
+    reconnect.cancel()
+    recoveringResult = gameResults(gameId, seat)
+    void recoveringResult.then(() => {
+      if (stopped || board.phase === 'FINISHED') return
+      apply({type:'GAME_FINISHED', payload:{gameId}, serverTime:Date.now()})
+    }, error => {
+      if (stopped || board.phase === 'FINISHED') return
+      stop()
+      // 진행 중에도 결산 조회는 404다. 소켓 장애만으로 게임 종료를 확정하지 않는다.
+      const resultError = error instanceof RequestError && error.message !== 'GAME_NOT_FOUND'
+      fail(gameError(resultError ? error : cause))
+    })
   }
   async function refresh() {
     const revision = ++portfolioRevision
@@ -140,19 +163,6 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     else roomSeq = event.seq
     apply(event)
   }
-  function showWeeklyAssets(value:WeeklyAssets) {
-    if (value.turn !== board.turn || board.phase !== 'PLAYBACK' ||
-        !Number.isInteger(value.week) || value.week < 1 || value.week < board.week || value.week > 52 ||
-        !Number.isSafeInteger(value.valuation) || !Number.isSafeInteger(value.totalAsset)) return
-    if (value.week > board.week) {
-      // 개인 알림이 주봉보다 먼저 와도 차트 공개 전에는 금액을 바꾸지 않는다.
-      upcoming.set(value.week, value)
-      return
-    }
-    valuedWeek = value.week
-    board.valuation = value.valuation
-    if (ranking?.turn !== value.turn) board.total = value.totalAsset
-  }
   function setDeadline(endsAt:number|null, serverTime:number) {
     deadline = endsAt == null ? null : Date.now()+endsAt-serverTime
     board.seconds = endsAt == null ? null : gameSeconds(endsAt - serverTime)
@@ -191,8 +201,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       board.phase = phase
       board.turn = turn
       board.week = 0
-      valuedWeek = 0
-      upcoming.clear()
+      assets.reset()
       board.message = ''
       if (rumorTurn !== turn) board.rumor = ''
       board.ready = false
@@ -216,16 +225,12 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       rumorTurn = rumor.turn
       board.rumor = rumor.text
     } else if (type === 'PORTFOLIO_UPDATED') {
-      showWeeklyAssets(payload as WeeklyAssets)
+      assets.receive(payload as WeeklyAssets, ranking?.turn)
     } else if (type === 'CANDLE') {
       const {turn,week,companies:values} = payload as Candle
       if (turn !== board.turn || week <= board.week) return
       board.week = week
-      const value = upcoming.get(week)
-      if (value) {
-        showWeeklyAssets(value)
-        upcoming.delete(week)
-      }
+      assets.reveal(week, ranking?.turn)
       board.stocks = board.stocks.map((stock,i) => {
         const code = companies[i].code
         const bar = values[code]
@@ -243,7 +248,8 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       window.clearTimeout(noticeTimer)
       noticeTimer = window.setTimeout(() => {
         board.newlyDefaulted = undefined
-        send()
+        if (board.phase === 'FINISHED' && !stopped) update({...board})
+        else send()
       }, 1900)
     } else if (type === 'RANKING_UPDATED') {
       const result = payload as Standings
@@ -258,17 +264,29 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       restoring = false
       const final = ranking?.turn === board.turn ? (multi ? ranking.rankings.find(row => row.seat === seat) : ranking.rankings[0]) : undefined
       board.finishedGame = {gameId:game, asset:final?.asset, rank:final?.rank}
+      // 복구 요청 도중 실제 종료 알림이 도착해도 결산 창은 같은 요청을 사용한다.
+      if (recoveringResult) {
+        board.gameId = game
+        board.finishedGame = {gameId:game, result:recoveringResult}
+      }
       deadline = null
       board.phase = 'FINISHED'
       board.seconds = null
       window.clearInterval(timer)
+      reconnect.cancel()
+      pending.length = 0
       channel?.close()
+      // 첫 /state가 오기 전에도 결산은 gameId만으로 조회할 수 있다.
+      update({...board})
+      return
     }
     send()
   }
   function disconnected(error?:unknown) {
     if (stopped || board.phase === 'FINISHED') return
-    if (!multi || !game || attempts >= 4 || error instanceof RequestError) return failed(error)
+    if (!multi || !game || error instanceof RequestError) return failed(error)
+    if (recoveringResult) return
+    if (attempts >= 4) return recoverResult(game, error)
     connectionId++
     restoring = true
     pending.length = 0
@@ -276,7 +294,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
       board.table = {...board.table, reconnecting:true}
       update({...board, syncing:true})
     }
-    retryTimer = window.setTimeout(() => void connect().catch(failed), 700 * 2 ** attempts++)
+    reconnect.schedule(700 * 2 ** attempts++, () => void connect().catch(failed))
   }
   async function begin() {
     companies = await getCompanies()
@@ -305,7 +323,7 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     }
 
     try { await restore(game) } catch (error) {
-      if (id !== connectionId) return
+      if (id !== connectionId || stopped || board.phase === 'FINISHED') return
       if (multi && !(error instanceof RequestError)) {
         channel?.close()
         return disconnected(error)
@@ -351,10 +369,10 @@ export function gameSession(user:Identity, update:(board:Board)=>void, fail:(tex
     const defaulted = new Set(market.defaultedCompanies)
     board.stocks = board.stocks.map(stock => ({...stock,defaulted:!!stock.code && defaulted.has(stock.code)}))
     board.message = orderMessage
-    valuedWeek = board.week
+    assets.reset(board.week)
     if (seat !== undefined) board.ready = loop.readySeats.includes(seat)
     if (multi) board.table = {
-      participants:info.participants ?? [], hostSeat:info.hostSeat, readySeats:loop.readySeats,
+      participants:info.participants ?? [], readySeats:loop.readySeats,
       messages:chat?.slice(-50) ?? [], standings:ranking,
     }
     const rumor = market.myRumors.find(item => item.turn === loop.turn)

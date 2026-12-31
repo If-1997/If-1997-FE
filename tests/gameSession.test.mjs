@@ -76,10 +76,11 @@ test('복구 중·복구 후 개인 자산을 같은 주봉에 맞추고 늦은 
 })
 
 async function connectedGame(t, mode, onRequest, restore, portfolio,
-  companies = [{code:'TAESAN', name:'태산건설', sector:'CONSTRUCTION'}]) {
+  companies = [{code:'TAESAN', name:'태산건설', sector:'CONSTRUCTION'}], beforeFirstState) {
   const original = { window: globalThis.window, location: globalThis.location, WebSocket, fetch }
   let socket, session, board
   const sent = []
+  const phases = []
   t.after(() => {
     session?.stop()
     Object.assign(globalThis, original)
@@ -111,15 +112,21 @@ async function connectedGame(t, mode, onRequest, restore, portfolio,
   }
   globalThis.fetch = async (url, options) => {
     if (url === '/api/companies') return Response.json(companies)
-    if (url === '/api/games/game/state') return board && restore ? restore(snapshot) : Response.json(snapshot)
+    if (url === '/api/games/game/state') {
+      if (board && restore) return restore(snapshot)
+      if (!board && beforeFirstState) await beforeFirstState(receive)
+      return Response.json(snapshot)
+    }
     if (url === '/api/games/game/portfolio') return portfolio ? portfolio() : Response.json(snapshot.ledger)
-    return onRequest(url, JSON.parse(options.body), receive, snapshot)
+    return onRequest(url, options.body && JSON.parse(options.body), receive, snapshot)
   }
   const ready = Promise.withResolvers()
+  const failures = []
   session = gameSession({ mode, roomId: 'room', gameId: 'game' },
-    value => { board = value; ready.resolve() }, ready.reject, ready.reject, mode === 'MULTI' ? 2 : undefined)
+    value => { board = value; phases.push(value.phase); ready.resolve() },
+    error => { failures.push(error); ready.reject(error) }, ready.reject, mode === 'MULTI' ? 2 : undefined)
   await ready.promise
-  return { session, receive, sent, disconnect:()=>socket.close(), get board() { return board } }
+  return { session, receive, sent, phases, failures, disconnect:()=>socket.close(), get board() { return board } }
 }
 
 test('함께 하기 채팅은 현재 방에만 전송하고 개인 알림 뒤에도 순번 0 오류를 표시한다', async t => {
@@ -486,4 +493,98 @@ test('52주차 상장폐지 공시는 장 마감이 즉시 와도 유지하고 �
   assert.deepEqual(game.board.newlyDefaulted,['태산건설'])
   await t.waitFor(()=>assert.equal(game.board.newlyDefaulted,undefined),{timeout:3000})
   assert.equal(game.board.stocks[0].defaulted,true)
+})
+
+for (const mode of ['SINGLE', 'MULTI']) {
+  test(mode + ' 첫 상태 응답보다 종료가 빠르면 결산을 한 번만 열고 늦은 응답을 무시한다', {timeout:2000},
+    async function finishesBeforeInitialState(t) {
+      const gate = Promise.withResolvers()
+      const game = await connectedGame(t, mode, undefined, undefined, undefined, undefined, receive => {
+        receive(21, 'GAME_FINISHED', {gameId:'other'})
+        receive(22, 'GAME_FINISHED', {gameId:'game'})
+        return gate.promise
+      })
+      assert.equal(game.board.phase, 'FINISHED')
+      assert.equal(game.board.finishedGame.gameId, 'game')
+      assert.equal(game.board.finishedGame.asset, undefined)
+      assert.equal(game.board.finishedGame.rank, undefined)
+      game.receive(23, 'GAME_FINISHED', {gameId:'game'})
+      gate.resolve()
+      await new Promise(resolve => setImmediate(resolve))
+      assert.deepEqual(game.phases, ['FINISHED'])
+    })
+}
+
+const missingGame = () => Response.json({code:'GAME_NOT_FOUND'}, {status:404})
+const finalResult = () => Response.json({gameId:'game', rankings:[
+  {seat:2,nickname:'나',asset:52000000,rank:1,outcome:'SURVIVED'},
+  {seat:3,nickname:'친구',asset:51000000,rank:2,outcome:'SURVIVED'},
+]})
+
+for (const late of [false, true]) {
+  test(late ? '결산 복구 도중 종료 알림이 와도 결산을 한 번만 요청한다' : '멀티 종료 알림을 놓치면 사라진 방 대신 결산으로 복구한다',
+    async function restoresMultiplayerResultOnce(t) {
+      const gate = Promise.withResolvers()
+      const calls = []
+      const game = await connectedGame(t, 'MULTI', url => {
+        calls.push(url)
+        return gate.promise
+      }, missingGame)
+      game.receive(23,'CHAT',{seat:3,text:'끝'})
+      await t.waitFor(() => assert.equal(calls.length, 1))
+      if (late) game.receive(24,'GAME_FINISHED',{gameId:'game'})
+      gate.resolve(finalResult())
+      await t.waitFor(() => assert.equal(game.board.phase, 'FINISHED'))
+      assert.equal((await game.board.finishedGame.result).player.asset, 52000000)
+      assert.deepEqual(calls, ['/api/games/game/result'])
+      assert.equal(game.phases.filter(phase => phase === 'FINISHED').length, 1)
+      assert.deepEqual(game.failures, [])
+    })
+}
+
+test('30분이 지나 결산도 만료된 멀티는 종료 화면을 만들지 않는다', async function rejectsExpiredResult(t) {
+  const game = await connectedGame(t, 'MULTI', missingGame, missingGame)
+  game.receive(23,'CHAT',{seat:3,text:'끝'})
+  await t.waitFor(() => assert.equal(game.failures.length, 1))
+  assert.deepEqual(game.failures, ['게임이 종료되었습니다.'])
+  assert.ok(!game.phases.includes('FINISHED'))
+})
+
+async function failedHandshakes(t, respond) {
+  const calls = []
+  const game = await connectedGame(t, 'MULTI', url => {
+    calls.push(url)
+    return respond()
+  })
+  const timeout = globalThis.setTimeout
+  const delays = []
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => {
+    if ([700,1400,2800,5600].includes(ms)) {
+      delays.push(ms)
+      return timeout(fn, 0, ...args)
+    }
+    return timeout(fn, ms, ...args)
+  })
+  globalThis.WebSocket = class {
+    constructor() { queueMicrotask(() => this.onclose({code:1006})) }
+    close() {}
+  }
+  game.disconnect()
+  return {game, calls, delays}
+}
+
+test('소켓 재연결 소진 후 결산이 없어도 진행 중인 게임을 종료로 안내하지 않는다', async function reportsLostConnection(t) {
+  const {game} = await failedHandshakes(t, missingGame)
+  await t.waitFor(() => assert.equal(game.failures.length, 1))
+  assert.deepEqual(game.failures, ['전산망에 연결할 수 없습니다.'])
+  assert.ok(!game.phases.includes('FINISHED'))
+})
+
+test('멀티 종료 뒤 소켓 재연결이 전부 거절돼도 결산을 한 번만 복구한다', async function recoversResultAfterFailedHandshakes(t) {
+  const {game, calls, delays} = await failedHandshakes(t, finalResult)
+  await t.waitFor(() => assert.equal(game.board.phase, 'FINISHED'))
+  assert.deepEqual(delays, [700,1400,2800,5600])
+  assert.deepEqual(calls, ['/api/games/game/result'])
+  assert.equal((await game.board.finishedGame.result).player.asset, 52000000)
+  assert.deepEqual(game.failures, [])
 })

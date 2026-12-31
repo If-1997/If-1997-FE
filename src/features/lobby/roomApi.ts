@@ -38,7 +38,7 @@ export function lobbySeats({participants,maxPlayers}:Lobby) {
   return seats.sort((a,b) => a-b)
 }
 
-// 종료된 방은 결과 조회용으로만 남아 있다. 과거 서버가 좌석을 반환해도 대기실로 복구하지 않는다.
+// 멀티는 종료 즉시 방을 닫는다. 구버전 서버가 종료된 방을 반환해도 대기실로 복구하지 않는다.
 function activeRoom<T extends Pick<Lobby,'status'>>(room:T) {
   if (room.status === 'FINISHED') throw new RequestError('ROOM_NOT_FOUND')
   return room
