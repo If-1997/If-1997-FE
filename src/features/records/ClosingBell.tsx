@@ -67,7 +67,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
   useEffect(() => {
     if (!game || !user) return
     let active = true
-    const { gameId, asset, rank } = game
+    const { gameId, asset, rank, result: recovered } = game
     async function finish(owner: Identity) {
       if (!active) return
       // 결과 조회 전에 나가더라도 10턴의 확정 자산은 남긴다.
@@ -75,7 +75,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
         setUnsaved(saveGuestGame(owner, multi ? 'MULTI' : 'SINGLE', { gameId, asset, rank }) === false)
       }
       try {
-        const {player:result, rankings, reveal} = await gameResults(gameId, board.seat)
+        const {player:result, rankings, reveal} = await (attempt === 0 && recovered ? recovered : gameResults(gameId, board.seat))
         const saved = saveGuestGame(owner, multi ? 'MULTI' : 'SINGLE', {
           gameId, asset: result.asset, rank: result.rank, outcome: result.outcome,
         })
@@ -144,7 +144,7 @@ export default function ClosingBell({ board, user, onExit, onReplay, effect, onR
     </div>
     <dl>
       <dt>{english ? 'Starting assets' : '시작 자산'}</dt><dd>{money(startingCash)}{won}</dd>
-      <dt>{english ? 'Final cash' : '보유 현금'}</dt><dd>{money(board.cash)}{won}</dd>
+      <dt>{english ? 'Final cash' : '보유 현금'}</dt><dd>{user && !board.stocks.length ? '–' : money(board.cash) + won}</dd>
     </dl>
     </>}
     {unsaved && <small role="status">{english ? 'Could not save on this browser.' : '이 브라우저에 기록을 저장하지 못했어요.'}</small>}

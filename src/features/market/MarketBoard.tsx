@@ -9,6 +9,8 @@ import GameLogo from '../../components/GameLogo'
 import { useMenuSound } from '../../hooks/useMenuSound'
 import CompanyMark from '../../components/CompanyMark'
 import type { ChartRange } from './chartRange'
+import { marketScene, useMarketScene, type Scene } from './useMarketScene'
+import MarketWallet from './MarketWallet'
 import PriceChart from './PriceChart'
 import OrderForm from '../trade/OrderForm'
 import TradingRoom from './TradingRoom'
@@ -21,18 +23,11 @@ import './MarketBoard.css'
 import MilestoneBurst from './MilestoneBurst'
 import { Newspaper, Pager } from './MarketBulletins'
 
-// 배경은 공개된 주차에만 맞춘다. 다음 턴의 매매 시간은 다시 낮이다.
-function marketScene({phase, week}: Pick<Board, 'phase' | 'week'>) {
-  if (phase === 'FINISHED') return 'night'
-  if (phase !== 'PLAYBACK' || week < 18) return 'river'
-  return week < 36 ? 'sunset' : 'night'
-}
-
 type Props = {
   board: Board
   effect?: 'milestone' | 'bankrupt'
   restoringSolo?: boolean
-  scene?: 'river' | 'sunset' | 'rail' | 'night'
+  scene?: Scene
   onExit?: () => void
   onTrade: (order: Order) => boolean
   onPlay: () => void
@@ -92,22 +87,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
   const trading = phase === 'TRADING'
   const firstQuotes = stocks.every(s => !s.bars.length)
   const speed = board.speed ?? 1
-  const sky = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    // 배속을 바꿔도 자동차와 구름은 같은 위치에서 이어서 움직인다.
-    for (const animation of sky.current?.getAnimations({subtree:true}) ?? []) {
-      if (animation instanceof CSSAnimation) animation.updatePlaybackRate(speed)
-    }
-  }, [speed, scene])
-  const [palette, setPalette] = useState(scene)
-  useEffect(() => {
-    if (scene === palette) return
-    // 하늘이 절반 정도 어두워진 시점에 글자 명도를 전환한다.
-    const nightSwitch = scene === 'night' || palette === 'night'
-    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const id = window.setTimeout(() => setPalette(scene), animate && nightSwitch ? 620 / speed : 0)
-    return () => window.clearTimeout(id)
-  }, [scene,palette,speed])
+  const {sky, palette} = useMarketScene(scene, speed)
   // 혼자 하기는 서버가 뉴스 배포 직후 시간제한 없는 거래 단계로 넘어간다.
   const solo = board.seat === undefined
   const autoNews = !settingsOpen && readTurn !== turn && (solo ? trading : phase === 'NEWS')
@@ -442,18 +422,7 @@ export default function MarketBoard({board, effect, restoringSolo, scene = marke
             <button data-dismiss onClick={dismiss}>Esc&emsp;{t('닫기')}</button>
           </div>
           {active === 'emergency' && onEmergencySell && <EmergencySale board={board} sell={onEmergencySell} />}
-          {active === 'wallet' && <>
-            <div>{t('총자산')}<span className="market-total">{money(total)}{t('원')}</span></div>
-            <div>{rateLabel}<span className={direction(rate)}>{rate}</span></div>
-            <div>{t('현금')}<span className="market-cash">{money(cash)}{t('원')}</span></div>
-            <div>{t('보유 주식 평가액')}<span className="market-held">{money(board.valuation)}{t('원')}</span></div>
-            <section className="market-holdings">
-              {stocks.map((s,i) => s.held > 0 && <button key={s.name} onClick={() => showStock(i)}>
-                <span className="market-company"><CompanyMark name={s.name} />{s.name}{s.defaulted && <span className="market-delisted">{delisted}</span>}</span>
-                <span className="market-held">{money(s.held)}{shares} ▶</span>
-              </button>)}
-            </section>
-          </>}
+          {active === 'wallet' && <MarketWallet board={board} onStock={showStock} english={english} />}
           {(active === 'buy' || active === 'sell') &&
             <OrderForm side={active} board={board} index={index} onTrade={onTrade} sound={sound} />}
         </>}

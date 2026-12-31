@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { preload } from 'react-dom'
 import newspaper from '../assets/images/market-news.webp'
-import pager from '../assets/images/market-pager.webp'
 import type { Identity } from '../features/auth/authApi'
 import type { Board } from '../features/game/types'
 import ClosingBell from '../features/records/ClosingBell'
@@ -32,9 +31,8 @@ export function GameStatus({message,onBack}:{message:string,onBack:()=>void}) {
 export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:back,onReplay,onConflict}: {
   user: Identity, seat?:number, intro?:boolean, restoringSolo?:boolean, scale:number, onBack:()=>void, onReplay:()=>void, onConflict?:()=>void
 }) {
-  // 서버 상태를 기다리는 동안 첫 뉴스와 삐삐의 배경을 준비한다.
+  // 첫 뉴스 배경만 미리 준비한다. 삐삐는 열 때 CSS에서 불러온다.
   preload(newspaper, { as: 'image' })
-  preload(pager, { as: 'image' })
   const conflict = useEffectEvent(() => onConflict?.())
   const [board, update] = useState<Board>()
   const [milestone] = useState(() => assetMilestone(seat))
@@ -85,12 +83,12 @@ export default function GameScreen({user,seat,scale,intro,restoringSolo,onBack:b
   const opening = intro && !error && (!board || (board.turn === 1 && board.phase === 'NEWS' && (board.seconds ?? 0) > 9))
   return <div ref={container} className="solo-loading solo-market" style={{width:scale+'vw',height:scale+'dvh'}}>
     {opening ? <SoloLoading nickname={user.nickname} multiplayer /> : board && !error ? <>
-      <MarketBoard board={board} effect={effect === 'queued' ? undefined : effect}
+      {board.stocks.length === 0 ? <SeoulNight /> : <MarketBoard board={board} effect={effect === 'queued' ? undefined : effect}
         restoringSolo={restoringSolo} onChat={text => session.current?.chat(text) ?? false}
         onEmergencySell={index => session.current!.emergencySell(index)}
         onSpeed={speed => session.current?.changeSpeed(speed)} onPlay={() => session.current?.play()}
         onTrade={order => session.current?.trade(order) ?? false}
-        onExit={back} />
+        onExit={back} />}
       {board.phase === 'FINISHED' && <ClosingBell board={board} user={user} onExit={back} onReplay={onReplay}
         effect={effect === 'queued' ? 'milestone' : effect} onContinue={() => showEffect(undefined)}
         onResult={player => {

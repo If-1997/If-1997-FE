@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { moveSelection } from '../../utils/menuKeys'
 import CapacityPicker from './CapacityPicker'
@@ -8,9 +8,11 @@ import MenuHeader from '../../components/MenuHeader'
 import { RequestError } from '../../api/client'
 import type { Identity } from '../auth/authApi'
 import {
-  canStart, createRoom, getRoom, joinRoom, leaveLobby, lobbySeats, mySeat, previewRoom,
+  canStart, createRoom, getRoom, joinRoom, leaveLobby, lobbySeats, previewRoom,
   setCapacity, setLobbyReady, startGame, type Lobby, type Preview,
 } from './roomApi'
+import { reconnectTimer } from '../../api/reconnect'
+import { lobbyEntry } from './lobbyEntry'
 import { roomEvents } from '../../api/websocket'
 import { useMenuSettings } from '../../hooks/useMenuSettings'
 
@@ -58,7 +60,13 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
   const channel = useRef<ReturnType<typeof roomEvents> | null>(null)
   const leaving = useRef(false)
   const exitDialog = useRef<HTMLDialogElement>(null)
-  const seatRequest = useRef<{roomId:string, result:Promise<number>} | null>(null)
+  const [entry] = useState(lobbyEntry)
+  const enterGame = useCallback((id: string, resume = false) => {
+    entry.startOnce(id, () => {
+      const state = resume ? null : {startedRoom:id, transfer:entry.transfer(id, user)}
+      void navigate('/multi', {replace:true, state})
+    })
+  }, [entry, navigate, user])
   const roomId = created || (user?.mode === 'MULTI' ? user.roomId : null)
   const me = room?.participants.find(p => p.seat === room.seat)
   const host = room && room.hostSeat === room.seat
@@ -91,7 +99,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     let connected = false
     let latest = 0
     let seat: number | undefined
-    let reconnectTimer = 0
+    const retryConnection = reconnectTimer()
     function expiredRoom() {
       active = false
       connected = false
@@ -107,19 +115,8 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       const data = await getRoom(roomId)
       if (!active || leaving.current || request !== latest) return
       // 참가 직후 구독이 완료되기 전에 시작한 방도 최초 연출을 보여 준다.
-      if (data.status === 'PLAYING') return navigate('/multi', {
-        replace:true, state:resumingGame ? null : {startedRoom:roomId},
-      })
-      if (seatRequest.current?.roomId !== roomId) {
-        seatRequest.current = {roomId, result:mySeat(data)}
-      }
-      const pending = seatRequest.current
-      try {
-        seat = await pending.result
-      } catch (err) {
-        if (seatRequest.current === pending) seatRequest.current = null
-        throw err
-      }
+      if (data.status === 'PLAYING') return enterGame(roomId, resumingGame)
+      seat = await entry.seatFor(roomId, data)
       if (!active || leaving.current || request !== latest) return
       setRoom({...data,seat})
       setSynced(true)
@@ -135,7 +132,7 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     }
     const stream = roomEvents(roomId, event => {
       if (!active || leaving.current) return
-      if (event.type === 'GAME_STARTED') void navigate('/multi',{replace:true, state:{startedRoom:roomId}})
+      if (event.type === 'GAME_STARTED') enterGame(roomId)
       else if (event.type === 'CHAT') {
         const line = event.payload as ChatLine
         setMessages(previous => [...previous,line].slice(-50))
@@ -153,9 +150,9 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
       void getRoom(roomId).catch(reason => {
         if (active && !leaving.current && reason instanceof RequestError && reason.message === 'ROOM_NOT_FOUND') expiredRoom()
       })
-      if (!(err instanceof RequestError)) reconnectTimer = window.setTimeout(() => {
+      if (!(err instanceof RequestError)) retryConnection.schedule(2000, () => {
         if (active) reconnect(n => n+1)
-      },2000)
+      })
     })
     channel.current = stream
     void stream.ready.then(() => {
@@ -166,13 +163,13 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     window.addEventListener('focus',reload)
     return () => {
       active = false
-      window.clearTimeout(reconnectTimer)
+      retryConnection.cancel()
       window.removeEventListener('focus',reload)
       refresh.current = undefined
       channel.current = null
       stream.close()
     }
-  }, [roomId,navigate,retry,resumingGame])
+  }, [roomId,enterGame,entry,retry,resumingGame])
 
   function back(source:'outside'|'back') {
     if (busy || leaving.current) return
@@ -189,9 +186,9 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
     setProblem('')
     try {
       // 자리 조회도 /join을 사용하므로 퇴장 뒤에 뒤늦게 재입장하지 않도록 먼저 끝낸다.
-      await seatRequest.current?.result.catch(() => {})
+      await entry.waitForSeat()
       const current = await leaveLobby(user, roomId)
-      if (current.mode === 'MULTI' && current.gameId) return navigate('/multi',{replace:true})
+      if (current.mode === 'MULTI' && current.gameId) return enterGame(roomId, true)
       onBack()
     } catch (err) {
       if (err instanceof RequestError && ['IDENTITY_CHANGED','UNAUTHENTICATED'].includes(err.message)) return onBack()
@@ -238,14 +235,18 @@ export default function LobbyPanel({ref, user, invite, onBack, onAccess}:Props) 
         if (kind === 'create') {
           if (!capacity) return
           result = await createRoom('MULTI', capacity)
-        } else result = await joinRoom(code)
+        } else {
+          const joined = await joinRoom(code)
+          entry.joined(joined.roomId, joined.seat)
+          result = joined
+        }
         setCreated(result.roomId)
         navigate('/enter?multi=1',{replace:true})
       } else {
         if (!roomId) return setProblem('NOT_IN_ROOM')
         if (!synced || !room || !canStart(room,room.seat)) return
         await startGame(roomId)
-        navigate('/multi',{replace:true, state:{startedRoom:roomId}})
+        enterGame(roomId)
       }
     } catch (err) {
       if (kind === 'start') await refresh.current?.().catch(() => {})

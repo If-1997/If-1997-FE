@@ -25,8 +25,3 @@
 .access-foot kbd {font:inherit; border:1px solid; padding:.18em .35em}
 .access-foot [role=alert] {color:#ffab9b; text-align:right; line-height:1.25; word-break:keep-all}
 .access-body button:disabled {opacity:.6; cursor:default}
-.room-players {width:100%; list-style:none; margin:0; padding:0; color:#bfcbff; font-size:1.32cqw}
-.room-players li {padding:.32em 0; border-bottom:1px solid #465c99}
-.room-players li span {float:right; color:#79eed2}
-.access-body .room-code {color:#ffdb84; font-size:1.25em; letter-spacing:.1em}
-.access-body .room-code span {font-size:1.15cqw; color:#b9d3ff}

@@ -7,7 +7,7 @@ export type News = {turn:number, news:NewsArticle[], startPrices:Record<string,n
 export type Phase = {phase:'NEWS'|'TRADING'|'PLAYBACK', turn:number, endsAt:number|null}
 export type Candle = {turn:number, week:number, companies:Record<string, Omit<Bar,'turn'|'week'>>}
 type Snapshot = {
-  room: {mode: Identity['mode'], participants:Participant[], hostSeat:number, status:string}
+  room: {mode: Identity['mode'], participants:Participant[], status:string}
   chat?: ChatLine[] | null
   loop: {speed:1|2, readySeats:number[], turn:number, phase:Phase['phase'], phaseEndsAt:number|null}
   market: {news:News[], myRumors:{turn:number,text:string}[], revealedCandles:Candle[], defaultedCompanies?:string[]}

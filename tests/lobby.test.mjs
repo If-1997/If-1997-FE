@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { reconnectTimer } from '../src/api/reconnect.ts'
+import { lobbyEntry, transferredSeat } from '../src/features/lobby/lobbyEntry.ts'
 import { previewRoom, getRoom, mySeat, leaveLobby, canStart, lobbySeats, createRoom, setCapacity, setLobbyReady } from '../src/features/lobby/roomApi.ts'
 
 const lobby = { type:'USER', id:'player', mode:'MULTI', roomId:'room', gameId:null }
@@ -112,4 +114,66 @@ test('종료된 방은 초대 미리보기와 좌석 복구를 막고 진행 중
   await assert.rejects(getRoom('room').then(mySeat), /ROOM_NOT_FOUND/)
   assert.deepEqual(calls,['GET /api/rooms/by-code/ABC234','GET /api/rooms/room'])
   assert.equal(await mySeat(await getRoom('room')),2)
+})
+
+test('입장 직후에는 받은 좌석을 사용하고 다른 방의 동시 조회는 한 번만 요청한다', async function reusesJoinedSeat(t) {
+  const calls = scenario(t, {roomId:'other', seat:4})
+  const entry = lobbyEntry()
+  entry.joined('room', 0)
+  assert.equal(await entry.seatFor('room', {inviteCode:'ABC234'}), 0)
+  assert.equal(calls.length, 0)
+  const lookup = () => entry.seatFor('other', {inviteCode:'DEF567'})
+  assert.deepEqual(await Promise.all([lookup(), lookup()]), [4,4])
+  assert.deepEqual(calls, ['POST /api/rooms/by-code/DEF567/join'])
+})
+
+test('게임 화면 진입 시 동일 사용자와 방의 좌석만 재사용한다', async function transfersMatchingSeat(t) {
+  const calls = scenario(t, {roomId:'other', seat:3})
+  const entry = lobbyEntry()
+  entry.joined('room', 0)
+  const transfer = entry.transfer('room', lobby)
+  assert.equal(transferredSeat(playing, transfer), 0)
+  assert.equal(transferredSeat({...playing, type:'GUEST'}, transfer), undefined)
+  assert.equal(transferredSeat({...playing, id:'other'}, transfer), undefined)
+  assert.equal(transferredSeat({...playing, roomId:'other'}, transfer), undefined)
+  assert.equal(transferredSeat(playing, undefined), undefined)
+  assert.equal(transferredSeat(playing, {...transfer, seat:10}), undefined)
+  assert.equal(entry.transfer('other', lobby), undefined)
+  assert.equal(calls.length, 0)
+  await entry.seatFor('other', {inviteCode:'DEF567'})
+  assert.equal(entry.transfer('other', lobby).seat, 3)
+  assert.equal(calls.length, 1)
+})
+
+test('조회·시작 응답·시작 알림이 겹쳐도 방마다 한 번만 이동한다', function entersGameOncePerRoom() {
+  const entry = lobbyEntry()
+  const visits = []
+  for (const id of ['room','room','room','next']) entry.startOnce(id, () => visits.push(id))
+  assert.deepEqual(visits, ['room','next'])
+})
+
+test('좌석 재조회 실패 후에는 같은 방에서 다시 요청할 수 있다', async function retriesFailedSeatLookup(t) {
+  const calls = scenario(t, new Error('offline'), {roomId:'room', seat:3})
+  const entry = lobbyEntry()
+  const lookup = () => entry.seatFor('room', {inviteCode:'ABC234'})
+  await assert.rejects(lookup())
+  assert.equal(await lookup(), 3)
+  assert.equal(calls.length, 2)
+})
+
+test('재연결은 마지막 예약만 실행하고 화면에서 나가면 취소한다', function cancelsSupersededReconnects(t) {
+  const original = globalThis.window
+  globalThis.window = globalThis
+  t.after(() => { globalThis.window = original })
+  t.mock.timers.enable({apis:['setTimeout']})
+  const timer = reconnectTimer()
+  const calls = []
+  timer.schedule(700, () => calls.push('first'))
+  timer.schedule(1400, () => calls.push('second'))
+  t.mock.timers.tick(1400)
+  assert.deepEqual(calls, ['second'])
+  timer.schedule(2000, () => calls.push('left'))
+  timer.cancel()
+  t.mock.timers.tick(2000)
+  assert.deepEqual(calls, ['second'])
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gameResults, memberStats, formatRate, guestStats, saveGuestGame, signedProfit, soloResult } from '../src/features/records/results.ts'
+import { gameResults, memberStats, formatRate, guestStats, saveGuestGame, signedProfit } from '../src/features/records/results.ts'
 import { guestForNewGame } from '../src/features/auth/authApi.ts'
 
 const guest = { type: 'GUEST', id: 'guest-1', nickname: '별나무', mode: null, roomId: null, gameId: null }
@@ -34,12 +34,12 @@ test('이번 판의 혼자 하기 결과만 받는다', async t => {
     assert.equal(path, '/api/games/final/result')
     return Response.json(result)
   })
-  assert.deepEqual(await soloResult('final'), player)
+  assert.deepEqual((await gameResults('final')).player, player)
   result.gameId = 'other'
-  await assert.rejects(soloResult('final'))
+  await assert.rejects(gameResults('final'))
   result.gameId = 'final'
   result.rankings.push(player)
-  await assert.rejects(soloResult('final'))
+  await assert.rejects(gameResults('final'))
 })
 
 test('손님 ID와 모드별로 최근 10판과 최고 기록을 분리하고 중복 마감을 한 번만 저장한다', t => {
@@ -125,8 +125,8 @@ test('함께 하기에서는 순위표의 첫 행 대신 자신의 자리를 조
   t.mock.method(globalThis, 'fetch', async () => Response.json({
     gameId: 'done', rankings: [{ ...own, seat: 1, rank: 1 }, own],
   }))
-  assert.deepEqual(await soloResult('done', 3), own)
-  await assert.rejects(soloResult('done', 2))
+  assert.deepEqual((await gameResults('done', 3)).player, own)
+  await assert.rejects(gameResults('done', 2))
 })
 
 test('10인 결산에서 10번 좌석의 결과를 찾고 범위 밖 좌석과 11인 응답을 거절한다', async t => {

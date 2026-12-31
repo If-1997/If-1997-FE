@@ -26,3 +26,7 @@ dist-ssr
 # Environment
 .env*
 !.env.example
+
+# 로컬 브라우저 검증 산출물
+/output/playwright/
+/.playwright-cli/

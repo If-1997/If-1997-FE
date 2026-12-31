@@ -1,3 +1,5 @@
+import type { gameResults } from '../records/results.ts'
+
 export type Bar = {
   turn: number
   week: number
@@ -25,7 +27,6 @@ export type ChatLine = {seat:number, nickname:string, text:string, sentAt:number
 export type Standings = {turn:number, rankings:{seat:number, asset:number, rank:number}[]}
 export type Table = {
   participants: Participant[]
-  hostSeat: number
   readySeats: number[]
   messages: ChatLine[]
   chatError?: string
@@ -57,7 +58,7 @@ export type Board = {
   articles: NewsArticle[]
   rumor: string
   message: string
-  finishedGame?: { gameId: string, asset?: number, rank?: number }
+  finishedGame?: { gameId: string, asset?: number, rank?: number, result?: ReturnType<typeof gameResults> }
   orderResult?: 'pending' | 'filled' | 'unconfirmed'
 }
 

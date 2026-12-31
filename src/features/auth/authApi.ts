@@ -13,6 +13,11 @@ export type Identity = {
   mode: 'SINGLE' | 'MULTI' | null
 }
 
+// 모드별 방 필드보다 먼저 도입한 mode가 있는 서버부터 /state를 지원한다.
+export function supportsGameState(user: Identity) {
+  return 'mode' in user
+}
+
 // 구버전 서버에 모드별 필드가 없으면 기존 단일 방 진입 규칙을 유지한다.
 export function forMode(user: Identity, mode: Activity['mode']): Identity {
   const activity = mode === 'SINGLE' ? user.single : user.multi
